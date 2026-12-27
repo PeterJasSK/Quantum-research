@@ -1,0 +1,9 @@
+# July 2026 data were collected with qiskit 2.5.0 and qiskit-ibm-runtime 0.47.0 (job metadata).
+# repeat_run.py was tested with qiskit 2.3.1; every run stores its versions in manifest.json.
+qiskit>=2.3,<3
+qiskit-ibm-runtime==0.47.0
+qiskit-aer>=0.17        # only for "repeat_run.py dry"
+numpy
+scikit-learn
+matplotlib
+nistrng
