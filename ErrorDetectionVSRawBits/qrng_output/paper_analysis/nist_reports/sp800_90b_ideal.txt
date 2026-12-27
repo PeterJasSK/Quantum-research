@@ -1,0 +1,11 @@
+	Most Common Value Estimate = 0.998781 / 1 bit(s)
+	Collision Test Estimate = 0.947902 / 1 bit(s)
+	Markov Test Estimate = 0.999733 / 1 bit(s)
+	Compression Test Estimate = 0.908589 / 1 bit(s)
+	T-Tuple Test Estimate = 0.940764 / 1 bit(s)
+	LRS Test Estimate = 0.998782 / 1 bit(s)
+	Multi Most Common in Window (MultiMCW) Prediction Test Estimate = 0.998721 / 1 bit(s)
+	Lag Prediction Test Estimate = 0.998243 / 1 bit(s)
+	Multi Markov Model with Counting (MultiMMC) Prediction Test Estimate = 0.999256 / 1 bit(s)
+	LZ78Y Prediction Test Estimate = 0.999048 / 1 bit(s)
+H_original: 0.908589

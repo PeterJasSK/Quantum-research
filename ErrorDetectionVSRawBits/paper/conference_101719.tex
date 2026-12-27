@@ -10,6 +10,7 @@
 \usepackage{xcolor}
 \usepackage{booktabs}
 \usepackage{multirow}
+\usepackage{float}
 \usepackage{url}
 \usepackage{hyperref}
 \hypersetup{
@@ -22,40 +23,53 @@
 \def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
     T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
 
+\usepackage[T1]{fontenc}
 \begin{document}
 
 % \title{Cost--Quality Trade-off of Bell-Pair Error Detection versus Simple Hadamard Quantum Random Number Generation on Superconducting Hardware}
 
-\title{Quantifying the Cost of Complexity: Evaluating Noise-Based vs. Bell State Quantum Random Number Generators.}
+\title{Quantifying the Cost of Complexity: Evaluating Hadamard vs. Bell-State Quantum Random Number Generators}
 
 \author{\IEEEauthorblockN{Peter Ja\v{s}}
-\IEEEauthorblockA{\textit{Department of Computers and Informatics} \\
+\IEEEauthorblockA{\textit{Dept.\ of Computers and Informatics} \\
 \textit{Technical University of Ko\v{s}ice}\\
 Ko\v{s}ice, Slovakia \\
 peterjas81@gmail.com}
+\and
+\IEEEauthorblockN{Miroslav Murin}
+\IEEEauthorblockA{\textit{Dept.\ of Computers and Informatics} \\
+\textit{Technical University of Ko\v{s}ice}\\
+Ko\v{s}ice, Slovakia \\
+miroslav.murin@cnl.sk}
+\and
+\IEEEauthorblockN{Ondrej Kainz}
+\IEEEauthorblockA{\textit{Dept.\ of Computers and Informatics} \\
+\textit{Technical University of Ko\v{s}ice}\\
+Ko\v{s}ice, Slovakia \\
+ondrej.kainz@cnl.sk}
 }
 
 \maketitle
 
 \begin{abstract}
-Bell-pair quantum random number generators (QRNGs) are often assumed to be superior to other entropy sources, since measuring an entangled pair provides both randomness and a built-in error signal: outcomes inconsistent with the ideal Bell state can be discarded before contaminating the output. A preliminary study of mine suggested otherwise, motivating a direct test of this assumption. We implement two QRNG designs on two IBM Heron-generation processors (IBM Fez and IBM Marrakesh) using topology-aware qubit selection: a depth-1 Hadamard circuit measuring every healthy qubit independently as a noise-based baseline, and a Bell-pair circuit with maximum-matching layout that discards forbidden (non-Bell) outcomes as its error-detection mechanism. Each of the four design--processor combinations produced approximately 10 million raw bits, evaluated under an identical four-layer statistical framework (segment-wise bias, min-entropy, the full NIST SP 800-22 battery, bias-robust next-bit prediction, and multi-order Markov dependency) alongside a matched-throughput cost analysis in shots, QPU-seconds, and USD. Contrary to theoretical expectation, Bell-pair error detection did not improve output quality: relative to Hadamard, its raw streams showed roughly an order of magnitude more bias (0.0175, 0.0162 vs. 0.0018, 0.0025), lower min-entropy (0.9504, 0.9539 vs. 0.9949, 0.9927), and lower NIST pass rates (0.45, 0.48 vs. 0.62, 0.68) on both processors, while costing $\sim$2.8$\times$ more shots and QPU time per usable bit. After SHA-512 whitening the two designs become statistically indistinguishable, but the cost and entropy-density gap persists. The result is a clear negative finding: on current IBM Heron hardware, Bell-pair error detection provides no measurable quality benefit at substantial extra cost, making the simpler Hadamard design the better choice.
+Bell-pair quantum random number generators (QRNGs) are often assumed to be superior to simpler sources, since measuring an entangled pair provides both randomness and a built-in error signal: outcomes inconsistent with the ideal Bell state can be discarded. We test this assumption on two IBM Heron processors (IBM Fez and IBM Marrakesh). A depth-1 Hadamard circuit measuring every healthy qubit is compared with a Bell-pair circuit on a disjoint matching of low-error couplers that discards forbidden outcomes, at about 10 million raw bits per design and processor. The Bell-pair streams were more biased, both pooled over the stream (0.0175, 0.0162 vs. 0.0018, 0.0025) and averaged per physical source (0.0175, 0.0163 vs. 0.0065, 0.0093). The per-source gap is smaller, 2.7$\times$ and 1.8$\times$, because Hadamard qubit biases of opposite sign cancel when pooled. The NIST SP 800-90B non-IID min-entropy estimate was also lower for Bell pairs (0.844, 0.868 vs. 0.919, 0.916). Decoding the same Bell-pair measurements with and without discarding shows that error detection itself changes the pooled bias by at most 0.0025, in a direction that depends on which qubit supplies the bit. After Toeplitz extraction sized to the measured entropy, we find no consistent statistical difference between the designs, but the Bell-pair design needs 3.2$\times$ (Fez) and 2.8$\times$ (Marrakesh) more QPU time per extracted bit. On these processors, discarding forbidden Bell outcomes provides no quality benefit that would justify its cost.
 \end{abstract}
 
 \begin{IEEEkeywords}
-quantum random number generation, Bell pairs, IBM Heron, superconducting qubits, cost--quality trade-off, NIST SP 800-22, entropy extraction, error detection
+quantum random number generation, Bell pairs, IBM Heron, superconducting qubits, cost--quality trade-off, NIST SP 800-22, NIST SP 800-90B, entropy extraction, error detection
 \end{IEEEkeywords}
 
 \section{Introduction}
 
 Random numbers underpin cryptography, key generation, Monte Carlo simulation, and randomized algorithms. Classical PRNGs (e.g., Mersenne Twister) are deterministic: an adversary who learns the internal state can reconstruct all outputs. Quantum random number generators (QRNGs) avoid this by grounding unpredictability in the Born rule, making measurement outcomes on superposed states irreducibly non-deterministic~\cite{nielsen2010,herrero2017review}.
 
-Bell-pair QRNGs are notable among these designs. Measuring the entangled state $\left|\Phi^+\right\rangle = (\left|00\right\rangle+\left|11\right\rangle)/\sqrt{2}$ ideally yields one bit of entropy per pair, plus a built-in check: outcomes in $\{\left|01\right\rangle,\left|10\right\rangle\}$ are theoretically impossible, so their appearance signals hardware error (decoherence, gate or readout error). Discarding these \emph{forbidden states} thus gives hardware-free error detection  in principle a more rigorous choice than a single-qubit Hadamard measurement, which offers no such check.
+Bell-pair QRNGs are notable among these designs. Measuring the entangled state $\left|\Phi^+\right\rangle = (\left|00\right\rangle+\left|11\right\rangle)/\sqrt{2}$ ideally yields one bit of entropy per pair, plus a built-in check: outcomes in $\{\left|01\right\rangle,\left|10\right\rangle\}$ are theoretically impossible, so their appearance signals hardware error (decoherence, gate or readout error). Discarding these \emph{forbidden states} thus gives reference-free error detection --- in principle a more rigorous choice than a single-qubit Hadamard measurement, which offers no such check.
 
 In practice, this advantage carries a cost. Bell-pair circuits need a lower-fidelity two-qubit gate, use two qubits per bit instead of one, and require physically coupled qubit pairs. A depth-1 Hadamard circuit avoids all of this: every healthy qubit yields an independent bit each shot. The real question is not whether Bell-pair error detection is elegant, but whether it is \emph{worth its price} on current hardware.
 
-A preliminary study by the author~\cite{jaspreliminary} on IQM Emerald (54 qubits, via Amazon Braket) found that \emph{including} rather than discarding forbidden states cut global bias by 42\% (0.0233 $\to$ 0.0164). This result was limited to a 25{,}000-bit sample, one processor, one session, and lacked any comparison to a simpler baseline  leaving open whether Bell-pair complexity is justified at all.
+This work was motivated by an earlier unpublished pilot by the first author on IQM Emerald (54 qubits, via Amazon Braket, 25{,}000 bits), which suggested that discarding forbidden states may add rather than remove bias. The pilot was too small and lacked a simpler baseline, leaving open whether Bell-pair complexity is justified at all.
 
-This paper resolves that question. We run both designs on two IBM Heron processors (Fez and Marrakesh), collecting $\sim$10M raw bits per (design, processor) pair. We evaluate each stream via segment-wise bias, min-entropy, the full NIST SP 800-22 suite, next-bit prediction, and multi-order Markov dependency, alongside a matched-throughput cost analysis in shots, QPU-seconds, and dollars.
+This paper resolves that question. We run both designs on two IBM Heron processors (Fez and Marrakesh), collecting $\sim$10M raw bits per (design, processor) pair. We evaluate each stream via bias, min-entropy, the NIST SP 800-22 and SP 800-90B tools, next-bit prediction, and multi-order Markov dependency, alongside a matched-throughput cost analysis in shots, QPU-seconds, and dollars.
 \subsection*{Research Question}
 
 \emph{Does the error detection built into a Bell-pair QRNG design produce statistically better bits than a raw, low-cost, depth-1 Hadamard QRNG on current superconducting hardware, and is any quality advantage large enough to justify the associated cost premium?}
@@ -64,54 +78,57 @@ This paper resolves that question. We run both designs on two IBM Heron processo
 
 \begin{enumerate}
 \item Implement a topology-aware depth-1 striped Hadamard QRNG that measures every healthy qubit in parallel.
-\item Implement a topology-aware Bell-pair QRNG with maximum matching and forbidden-state discard.
-\item Compare the statistical quality of both designs on two IBM Heron processors using an identical four-layer evaluation framework.
+\item Implement a topology-aware Bell-pair QRNG on a disjoint matching of low-error couplers, with forbidden-state discard.
+\item Compare the statistical quality of both designs on two IBM Heron processors using an identical evaluation framework.
 \item Compare implementation cost in shots, QPU-seconds, and USD.
 \item Determine whether Bell-pair error detection is worthwhile at current hardware fidelities.
 \end{enumerate}
 
 \subsection*{Contributions}
 
-To our knowledge this is the first large-scale (${\sim}10^7$ bits per condition), controlled, side-by-side comparison of Bell-pair versus depth-1 Hadamard QRNGs on cloud-accessible superconducting hardware. The contributions are:
+Earlier studies have run Hadamard and entangled-state generators on cloud or on-premises superconducting processors (Sec.~\ref{sec:related}). This work adds a direct comparison of the two designs at ${\sim}10^7$ bits per condition on 156-qubit processors, with cost included and with the effect of error detection isolated. The contributions are:
 
 \begin{itemize}
-\item A cost--quality analysis showing that, on current IBM Heron hardware, Bell-pair error detection produces \emph{worse} raw bit-stream quality than the Hadamard baseline while costing approximately~2.8$\times$ more per usable bit.
-\item Validation of that conclusion across two independent Heron processors (IBM Fez, IBM Marrakesh), demonstrating that the effect is not processor-specific.
-\item Empirical evidence that a strong entropy extractor (SHA-512) equalises the two designs after post-processing, but at that point the throughput and price advantages of the simpler design remain decisive.
-\item A recontextualisation of the preliminary IQM Emerald finding: the earlier observation was about a policy choice \emph{within} the Bell-pair design (include vs.\ discard) and does not challenge the present result, which compares Bell-pair \emph{as a design} against the Hadamard baseline.
+\item A cost--quality comparison on two IBM Heron processors, in which the Bell-pair design is more biased, has lower estimated min-entropy, and needs 2.8--3.2$\times$ more QPU time per extracted bit than the Hadamard baseline.
+\item A per-source analysis showing that pooled bias understates the bias of individual Hadamard qubits, because biases of opposite sign cancel.
+\item A decoding of the same Bell-pair measurements with and without discarding, showing that discarding forbidden outcomes barely changes the bias.
+\item Evidence that a Toeplitz extractor leaves no consistent statistical difference between the designs, so that the remaining difference is one of cost.
 \end{itemize}
 
-\section{Background and Preliminary Study}
+\section{Background}
 \subsection{Quantum Randomness}
 
-Quantum randomness can be extracted from a single qubit via a Hadamard gate, or from a pair via the Bell state $\left|\Phi^+\right\rangle = (\left|00\right\rangle+\left|11\right\rangle)/\sqrt{2}$, as described in our preliminary study~\cite{jaspreliminary}. Both constructions ground unpredictability in the Born rule: measurement outcomes are genuinely undetermined, not merely unknown, and each design yields one bit of entropy per measurement (Shannon for the single qubit, von Neumann for the Bell pair)~\cite{nielsen2010}. Ideally, Bell-pair measurement yields only $\{\left|00\right\rangle,\left|11\right\rangle\}$.
+Quantum randomness can be extracted from a single qubit via a Hadamard gate, or from a pair via the Bell state $\left|\Phi^+\right\rangle = (\left|00\right\rangle+\left|11\right\rangle)/\sqrt{2}$. Both constructions ground unpredictability in the Born rule: measurement outcomes are genuinely undetermined, not merely unknown, and each design yields one bit of entropy per measurement (Shannon for the single qubit, von Neumann for the Bell pair)~\cite{nielsen2010}. Ideally, Bell-pair measurement yields only $\{\left|00\right\rangle,\left|11\right\rangle\}$.
 
 \subsection{Hardware Imperfections and Forbidden States}
 
-Real hardware perturbs both designs via $T_1$/$T_2$ relaxation, gate infidelity, and readout error. For Hadamard, this appears as residual bias but never destroys the source: every bit is still a bit, just imperfectly balanced. For Bell pairs, the same errors produce outcomes forbidden by the ideal state typically several percent of shots on current superconducting processors. Because these outcomes are theoretically impossible, they are identifiable without external reference, giving Bell-pair circuits an implicit error-detection channel Hadamard circuits lack. This is the strongest argument for the Bell-pair design.
+Real hardware perturbs both designs via $T_1$/$T_2$ relaxation, gate infidelity, and readout error~\cite{krantz2019quantum}. For Hadamard, this appears as residual bias but never destroys the source: every bit is still a bit, just imperfectly balanced. For Bell pairs, the same errors produce outcomes forbidden by the ideal state --- typically several percent of shots on current superconducting processors. Because these outcomes are theoretically impossible, they are identifiable without external reference, giving Bell-pair circuits an implicit error-detection channel Hadamard circuits lack. This is the strongest argument for the Bell-pair design.
 
-\subsection{Preliminary Study}
+\subsection{Research Gap}
 
-Our preliminary work~\cite{jaspreliminary} implemented a Bell-pair QRNG on IQM Emerald (54 qubits, via Amazon Braket), using maximum matching on the coupler graph to instantiate 25 independent pairs per shot; 1{,}000 shots yielded 25{,}000 candidate bits.
+Whether this error-detection channel actually yields better bits than a simpler source, and at what cost, has not been settled at scale. Answering it requires (i)~samples well above the~$10^6$ bits recommended for reliable NIST SP 800-22 evaluation~\cite{nist80022}; (ii)~more than one processor, so that calibration effects are not mistaken for design effects; and (iii)~a direct comparison against a simpler baseline under identical evaluation. If a bare Hadamard circuit matches or beats the Bell-pair design at a fraction of the cost, the Bell-pair line is hard to justify --- the gap this work fills via a large-scale controlled comparison.
 
-The key finding concerned forbidden-state handling: the \emph{discard} policy gave a global bias of~0.0233, while an \emph{include} policy (mapping $\left|01\right\rangle\!\rightarrow\!1$, $\left|10\right\rangle\!\rightarrow\!0$) reduced bias to~0.0164 and raised throughput by~12.4\%. Both policies passed the frequency and cumulative-sums NIST tests, with no degradation in segment-level homogeneity preliminary evidence that hardware error states might act as a bias-cancelling source rather than pure noise.
 
-\subsection{Limitations of the Preliminary Study and the Present Research Gap}
+\section{Related Work}
+\label{sec:related}
 
-That study flagged three limitations the present work removes: (i)~a 25{,}000-bit sample, well below the~$10^6$ bits recommended for reliable NIST SP 800-22 evaluation~\cite{nist80022}; (ii)~a single session on a single processor, leaving calibration effects unresolved; and (iii)~no comparison against a simpler baseline, so it could not establish whether Bell-pair complexity is worth its cost.
+\emph{Generators on superconducting quantum computers.} Tamura and Shikano generated random numbers on a 20-qubit IBM cloud device and observed that some qubits were more biased than others~\cite{tamura2021}; a follow-up found temporal correlation in the output of some qubits~\cite{shikano2020}. Root and Becker tested nine IBM systems with four generator algorithms and eighteen statistical tests, and found a single system--algorithm combination to be statistically random~\cite{root2024}. Salehi et al.\ combined Hadamard and controlled-Hadamard gates on IBM hardware and evaluated the output with the NIST suite~\cite{salehi2022}. These results motivate the per-qubit analysis and the correlation checks used here.
 
-The preliminary result is a statement \emph{within} the Bell-pair design (include beats discard), not one \emph{about} Bell-pair QRNGs relative to alternatives. If a bare Hadamard circuit matches or beats it at a fraction of the cost, the Bell-pair line is hard to justify regardless of forbidden-state policy the gap this work fills via a large-scale controlled comparison.
+\emph{Entangled-state generators.} Mar'ah et al.\ proposed a generator that combines Hadamard and controlled-NOT gates with an XOR bitmask~\cite{marah2024}. The study closest to ours is by Gnatowski et al., who evaluated 105 circuit variants on the 5-qubit IQM Spark with SP 800-22 and SP 800-90B, including parallel single-qubit circuits and entangled GHZ circuits, at $10^6$ bits per variant~\cite{gnatowski2025}. Their two-qubit entangled circuits, which correspond to Bell pairs, produced only 47.6--48.6\% ones. We observe a bias in the same direction on different hardware. That study does not examine discarding of forbidden outcomes or cost per bit.
 
+\emph{Certified randomness.} Bell-inequality violations can certify randomness without trusting the device~\cite{pironio2010random,acin2016certified}, which requires closing the relevant loopholes~\cite{shalm2015}. On cloud processors, Li et al.\ demonstrated a source-independent protocol that accounts for readout errors~\cite{li2021}, and Nath et al.\ used violations of the Leggett--Garg inequality~\cite{nath2025}. Our Bell-pair design performs no Bell test. It uses entanglement only to flag errors, and we make no certification claim.
+
+\emph{Evaluation and extraction.} Statistical batteries such as Diehard~\cite{marsaglia1995}, TestU01~\cite{lecuyer2007} and NIST SP 800-22~\cite{nist80022} detect deviations from uniformity but do not measure entropy; SP 800-90B provides conservative min-entropy estimators for that purpose~\cite{nist80090b}. For extraction, Barak et al.~\cite{barak2003extractors} and Ma et al.~\cite{ma2013} recommend universal hashing, whose output quality can be proven, over cryptographic hash functions, for which no such proof exists.
 
 \section{Research Methodology}
 
 \subsection{Experimental Design}
 
-The experiment factorially crosses two QRNG designs (Hadamard, Bell-pair) with two IBM Heron-generation processors (IBM Fez, IBM Marrakesh), producing four independent bit-streams. Each stream is generated using topology-aware qubit selection under identical calibration snapshots taken from IBM Quantum's public backend properties API on the day of collection. Each stream targets~$\sim 10^7$ raw bits, which is~10$\times$ the NIST SP 800-22 recommended minimum~\cite{nist80022}. In sequence: (i)~a backend calibration snapshot is fetched, (ii)~healthy qubits and healthy couplers are selected, (iii)~the target circuit (Hadamard or Bell-pair) is synthesised, (iv)~jobs are submitted through Qiskit Runtime, (v)~raw bits are extracted, (vi)~SHA-512 whitening is optionally applied, and (vii)~the streams are submitted to the four-layer statistical evaluation and cost accounting.
+The experiment factorially crosses two QRNG designs (Hadamard, Bell-pair) with two IBM Heron-generation processors (IBM Fez, IBM Marrakesh), producing four independent bit-streams. Each stream is generated using topology-aware qubit selection based on the backend calibration data fetched from IBM Quantum Runtime immediately before that run. All four streams were collected on 7~July~2026; on each processor the Bell-pair run preceded the Hadamard run by approximately 15~min (Fez) and 1.5~h (Marrakesh), so the two designs on a given processor may straddle a calibration update. Each stream targets~$\sim 10^7$ raw bits, which is~10$\times$ the NIST SP 800-22 recommended minimum~\cite{nist80022}. In sequence: (i)~a backend calibration snapshot is fetched, (ii)~healthy qubits and healthy couplers are selected, (iii)~the target circuit (Hadamard or Bell-pair) is synthesised, (iv)~jobs are submitted through Qiskit Runtime, (v)~raw bits are extracted, (vi)~a Toeplitz extractor is applied, and (vii)~the streams are submitted to the statistical evaluation and cost accounting.
 
 \subsection{Hardware}
 
-Both processors belong to IBM's Heron family (revision 2) and expose 156 physical qubits arranged on a heavy-hex-derived lattice with tunable couplers. Native gates are single-qubit $R_Z$, $\sqrt{X}$, and the two-qubit CZ or ECR (backend-dependent) entangling gate. Access was through IBM Quantum Runtime~\cite{qiskitruntime}. Table~\ref{tab:backends} summarises the two backends as observed at collection time. Fig.~\ref{fig:heron} shows the IBM Heron topology with the healthy qubits used in this study highlighted.
+Both processors belong to IBM's Heron family (revision 2) and expose 156 physical qubits arranged on a heavy-hex-derived lattice with tunable couplers. Native gates are single-qubit $R_Z$, $\sqrt{X}$, $X$, and the two-qubit CZ entangling gate. Access was through IBM Quantum Runtime~\cite{qiskitruntime}. Table~\ref{tab:backends} summarises the two backends as observed at collection time. Fig.~\ref{fig:heron} shows the IBM Heron topology with the healthy qubits used in this study highlighted.
 
 \begin{table}[t]
 \caption{IBM Heron processors used in this study.}
@@ -126,7 +143,7 @@ Family / revision                & Heron / 2   & Heron / 2 \\
 Total qubits                     & 156         & 156 \\
 Healthy qubits (used)            & 124         & 113 \\
 Healthy couplers                 & \textgreater 100 & \textgreater 90 \\
-Bell pairs (max matching)        & 43          & 44 \\
+Bell pairs (matching)            & 43          & 44 \\
 Hadamard bits per shot           & 124         & 113 \\
 \bottomrule
 \end{tabular}
@@ -135,58 +152,70 @@ Hadamard bits per shot           & 124         & 113 \\
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.95\linewidth]{topology.png}
-\caption{IBM Heron 156-qubit heavy-hex-derived topology used in this study. Dark nodes are healthy qubits selected for both designs; lighter/violet nodes were excluded as unhealthy at the calibration snapshot in force at collection time. Edges are physical couplers; the maximum matching used for the Bell-pair layout is a subset of the healthy edges.}
+\caption{IBM Heron 156-qubit heavy-hex-derived topology used in this study. Dark nodes are healthy qubits selected for both designs; lighter/violet nodes were excluded as unhealthy at the calibration snapshot in force at collection time. Edges are physical couplers; the matching used for the Bell-pair layout is a subset of the healthy edges.}
 \label{fig:heron}
 \end{figure}
 
-A qubit was retained if its readout assignment error and single-qubit gate error at collection time were both below the median value across the device; couplers were retained analogously for two-qubit gate error. Unhealthy qubits were excluded from both designs so that the comparison is not contaminated by known-bad hardware.
+A qubit was retained if, at collection time, it was not flagged as faulty by the backend and satisfied fixed absolute thresholds: readout assignment error $\le 0.05$, $\sqrt{X}$ gate error $\le 10^{-3}$, and $T_1, T_2 \ge 30\,\mu$s. A coupler was retained if both its qubits were healthy and its CZ error was $\le 0.02$. Unhealthy qubits were excluded from both designs so that the comparison is not contaminated by known-bad hardware.
 
 \subsection{QRNG Designs}
 
 \emph{Depth-1 striped Hadamard QRNG.} A single Hadamard gate is applied to every healthy qubit in parallel, followed by simultaneous measurement of every measured qubit. Each shot yields as many raw bits as there are healthy qubits: 124 on Fez, 113 on Marrakesh. The circuit is depth-1 (excluding the terminating measurement layer) and contains no two-qubit gates, so it is minimally exposed to entangling-gate error and to the accumulated decoherence of longer schedules. The construction is given in Algorithm~\ref{alg:hadamard}.
 
-\emph{Bell-pair QRNG with maximum matching.} The processor's healthy-coupler graph is treated as an undirected graph $G=(V,E)$. A maximum matching $E'\subseteq E$ is computed such that no two selected edges share a vertex (as in the preliminary study~\cite{jaspreliminary}), and each matched edge $(q_i,q_j)$ hosts an independent Bell-pair circuit: $H$ on $q_i$ followed by CNOT on $(q_i,q_j)$, followed by simultaneous measurement of both qubits. The matching yields 43 pairs on Fez and 44 pairs on Marrakesh. Each pair contributes one candidate bit per shot when the outcome lies in $\{\left|00\right\rangle,\left|11\right\rangle\}$; forbidden outcomes~$\{\left|01\right\rangle,\left|10\right\rangle\}$ are discarded, applying the standard error detection semantics. We use the discard policy here because it is the semantics under which Bell-pair error detection can be claimed as a feature; the include policy of~\cite{jaspreliminary} is a separate question orthogonal to this comparison. The construction is given in Algorithm~\ref{alg:bell}.
+\emph{Bell-pair QRNG on a coupler matching.} The processor's healthy-coupler graph is treated as an undirected graph $G=(V,E)$. A matching $E'\subseteq E$ in which no two selected edges share a vertex is built greedily: healthy couplers are sorted by ascending CZ error, and each is added if neither of its qubits is already used. Each matched edge $(q_i,q_j)$ hosts an independent Bell-pair circuit: $H$ on $q_i$ followed by CNOT on $(q_i,q_j)$ (compiled to the native CZ plus single-qubit gates), followed by simultaneous measurement of both qubits. The matching yields 43 pairs on Fez and 44 pairs on Marrakesh. Each pair contributes one candidate bit per shot when the outcome lies in $\{\left|00\right\rangle,\left|11\right\rangle\}$; forbidden outcomes~$\{\left|01\right\rangle,\left|10\right\rangle\}$ are discarded, applying the standard error detection semantics. We use the discard policy here because it is the semantics under which Bell-pair error detection can be claimed as a feature; an \emph{include} policy, which maps forbidden outcomes to bits, gives up the error-detection channel and is therefore not used for the main comparison between designs. Sec.~\ref{sec:discardkeep} compares the two policies on the same measurements. The construction is given in Algorithm~\ref{alg:bell}.
 
 \subsection{Data Collection}
 
-Circuits were submitted through Qiskit Runtime in batches. To reach the~$\sim 10^7$-bit target, the Hadamard design used approximately 80{,}000--85{,}000 shots per backend, while the Bell-pair design used approximately 230{,}000--240{,}000 shots per backend  a direct consequence of Bell-pair circuits producing many fewer bits per shot (see Sec.~\ref{sec:results}). Jobs of at most 50{,}000 shots were used; the QPU-seconds and USD costs reported by Runtime were summed across jobs. Whitening was performed offline using SHA-512 in a fixed 128-input-bit~$\rightarrow$~96-output-bit configuration retaining approximately 75\% of the entropy of the raw stream.
+Circuits were submitted through Qiskit Runtime in batches. To reach the~$\sim 10^7$-bit target, the Hadamard design used approximately 80{,}000--85{,}000 shots per backend, while the Bell-pair design used approximately 230{,}000--240{,}000 shots per backend --- a direct consequence of Bell-pair circuits producing many fewer bits per shot (see Sec.~\ref{sec:results}). Jobs of at most 50{,}000 shots were used; the QPU-seconds reported by Runtime were summed across jobs. 
+
+\subsection{Randomness Extraction}
+\label{sec:extraction}
+
+Near-uniform bits were extracted offline with Toeplitz hashing, a universal hash family~\cite{ma2013}. Each block of $n=10{,}000$ raw bits is multiplied modulo~2 by an $m\times n$ binary Toeplitz matrix. By the leftover hash lemma, the output of a block with min-entropy at least $nh$ is within $\varepsilon$ of uniform when $m = \lfloor nh - 2\log_2(1/\varepsilon)\rfloor$. We set $\varepsilon=2^{-64}$ per block and take $h$ to be the SP 800-90B non-IID estimate of the raw stream (Table~\ref{tab:minent}). This gives $m=9{,}059$ (Hadamard/Fez), $8{,}308$ (Bell/Fez), $9{,}028$ (Hadamard/Marrakesh) and $8{,}556$ (Bell/Marrakesh), i.e.\ 83--91\% of the raw bits are kept. The $n+m-1$ seed bits were drawn from the operating system's cryptographic generator, independently of the raw data, and reused for all blocks. The guarantee is conditional on a uniform seed and on $h$ being a valid lower bound; $h$ is an estimate, not a proof.
 
 \subsection{Statistical Evaluation}
 
-Each of the eight streams (four raw + four whitened) is submitted to the same four-layer framework of~\cite{jaspreliminary}. The design deliberately does not rely on any single test.
+Each of the eight streams (four raw and four extracted) is submitted to the same statistical tests. The design deliberately does not rely on any single test.
 
 \begin{itemize}
-\item \emph{Bias and min-entropy.} We report segment-wise bias, computed as $|p_1-0.5|$ over 20 equal-length partitions of each stream, together with the per-bit min-entropy $-\log_2\max(p_0,p_1)$.
-\item \emph{NIST SP 800-22.} The full 15-test battery~\cite{nist80022} is applied to five independent 1{,}000{,}000-bit partitions of each stream; a test passes on a partition when $p>0.01$.
-\item \emph{Next-bit prediction.} A logistic-regression classifier is trained on windows of the previous $W$ bits with $W\in\{8,16,24\}$, evaluated by 8-fold time-ordered cross-validation. The primary signal is ROC-AUC with a 95\% Hanley--McNeil confidence interval, because AUC is bias-robust: a biased but memoryless source still gives AUC $\approx 0.5$, whereas plain accuracy rises just from majority guessing. A window passes when its AUC 95\% CI includes 0.5 \emph{and} accuracy does not significantly exceed the majority baseline; the stream verdict is the AND across all windows.
-\item \emph{Multi-order Markov dependency.} A $k$-th order Markov predictor is tested for $k\in\{1,2,4\}$; the reported quantity is accuracy \emph{above} the majority baseline, which is likewise bias-robust.
+\item \emph{Bias.} We report $|p_1-0.5|$ for the pooled stream, over 20 equal-length partitions, and for each physical source (one qubit or one Bell pair).
+\item \emph{Min-entropy.} We report two quantities. The \emph{plug-in} min-entropy, $-\log_2\max(p_0,p_1)$, is a point estimate that assumes independent and identically distributed bits. The \emph{SP 800-90B non-IID} estimate is the minimum of ten estimators, each based on a confidence bound where applicable~\cite{nist80090b}, computed on each full raw stream with the NIST reference tool. We do not claim SP 800-90B compliance, which would also require restart tests.
+\item \emph{NIST SP 800-22.} We use the NIST reference suite~\cite{nist80022} in two configurations. The first splits each stream into all available sequences of $10^5$ bits (81--105 per stream), enough for both the proportion and the p-value uniformity criteria, which need on the order of 100 and at least 55 sequences. The second uses all available sequences of $10^6$ bits (8--10 per stream) for the five tests that need long input; that is too few for either criterion, so these counts are descriptive only. The significance level is~0.01. A test fails when the proportion of passing sequences falls below $0.99-3\sqrt{0.99\cdot0.01/k}$ for $k$ sequences, or when the uniformity p-value is below~$10^{-4}$.
+\item \emph{Next-bit prediction.} Unpredictability of the next bit is a classical criterion for random generators~\cite{blum1984}. A logistic-regression classifier is trained on windows of the previous $W$ bits with $W\in\{8,16,24\}$, evaluated by 8-fold time-ordered cross-validation on the first 300{,}000 bits of each stream. The primary signal is ROC-AUC with a 95\% Hanley--McNeil confidence interval, because AUC is bias-robust. To separate relevant structure from small fluctuations, a window fails only when the lower confidence limit of the AUC exceeds~0.52, or when the lower limit of the accuracy exceeds the majority baseline by more than~0.02.
+\item \emph{Multi-order Markov dependency.} A $k$-th order Markov predictor is tested for $k\in\{1,2,4\}$ on the first $10^6$ bits. We report accuracy \emph{above} the majority baseline; a stream fails when the lower confidence limit exceeds the baseline by more than~0.01.
+\item \emph{Per-source correlation.} In the interleaved stream the same Hadamard qubit recurs only every 124 or 113 bits, outside the reach of the two predictors above. We therefore also compute, for each source, the correlation between consecutive shots, and the correlation between every pair of sources within a shot.
 \end{itemize}
 
 \subsection{Cost Evaluation}
 
-Cost is measured in three commensurable units: (i)~\emph{shots} needed per~$10^6$ usable bits, (ii)~\emph{QPU-seconds} on the target processor as reported by Runtime, and (iii)~\emph{USD} at the pay-as-you-go rate ($\$1.60/\mathrm{s}$ at the time of collection). For the Bell-pair design the discard policy reduces yield by the observed forbidden-state fraction, and shots-per-bit is computed on the yielded, not the raw, bit count.
+Cost is measured in three commensurable units: (i)~\emph{shots} needed per~$10^6$ usable bits, (ii)~\emph{QPU-seconds} on the target processor as reported by Runtime, and (iii)~\emph{USD} at the pay-as-you-go list rate ($\$1.60/\mathrm{s}$ at the time of collection). The data were collected under the IBM Quantum Open Plan, so no USD was actually charged; the USD figures are QPU-seconds priced at that list rate. For the Bell-pair design the discard policy reduces yield by the observed forbidden-state fraction, and shots-per-bit is computed on the yielded, not the raw, bit count. Because the streams differ in entropy, we also report cost per \emph{extracted} bit, after the Toeplitz extractor.
 
 \section{Implementation}
 
 \subsection{Software Stack}
 
-The generator was implemented in Python 3.11 using Qiskit 1.x and IBM Quantum Runtime~\cite{qiskitruntime}. All circuits were transpiled with \texttt{optimization\_level=3} against the target backend's calibrated coupling map so that no additional SWAP overhead was introduced. Backend calibration data was fetched from the Runtime service immediately before circuit synthesis, ensuring healthy-qubit selection was based on the calibration snapshot in force at execution time. Analysis was performed with NumPy, SciPy, and scikit-learn; the NIST SP 800-22 battery was run through a reference Python port.
+The generator was implemented in Python using Qiskit~2.5 and \texttt{qiskit-ibm-runtime}~0.47 (SamplerV2)~\cite{qiskitruntime}. All circuits were transpiled with \texttt{optimization\_level=1} against the target backend, with an explicit initial layout on the selected qubits; because every Bell pair sits on a physical coupler, no SWAP gates were introduced. Backend calibration data was fetched from the Runtime service immediately before circuit synthesis, ensuring healthy-qubit selection was based on the calibration in force at execution time. Analysis was performed with NumPy and scikit-learn. NIST SP 800-22 was run with the reference C suite (version 2.1.2) at its default parameters (block length 128 for Frequency Within Block, 9 for the template tests, 10 for Approximate Entropy, 16 for Serial, 500 for Linear Complexity), except that Serial used block length 14 for the $10^5$-bit sequences to satisfy the recommended $m<\lfloor\log_2 n\rfloor-2$. Min-entropy was estimated with the NIST SP 800-90B reference tool.
 
-\subsection{Backend Selection and Maximum Matching}
+\subsection{Backend Selection and Coupler Matching}
 
-Algorithm~\ref{alg:selection} summarises the healthy-qubit selection and maximum-matching procedure common to both designs.
+Algorithm~\ref{alg:selection} summarises the healthy-qubit selection and coupler-matching procedure common to both designs.
 
 \begin{algorithm}[t]
-\caption{Healthy qubit selection and maximum matching}
+\caption{Healthy qubit selection and greedy coupler matching}
 \label{alg:selection}
 \begin{algorithmic}[1]
 \STATE Fetch backend properties $P$ from IBM Quantum Runtime
-\STATE $V \leftarrow \{q : \text{readout\_err}(q) < \text{median} \wedge \text{gate\_err}(q) < \text{median}\}$
-\STATE $E \leftarrow \{(u,v)\in \text{coupling\_map} : u,v\in V \wedge \text{cx\_err}(u,v)<\text{median}\}$
+\STATE $V \leftarrow \{q : q \notin \text{faulty} \wedge \text{readout\_err}(q) \le 0.05 \wedge \text{sx\_err}(q) \le 10^{-3} \wedge T_1(q), T_2(q) \ge 30\,\mu\text{s}\}$
+\STATE $E \leftarrow \{(u,v)\in \text{coupling\_map} : u,v\in V \wedge \text{cz\_err}(u,v)\le 0.02\}$
 \IF{design is Hadamard}
   \STATE \textbf{return} $V$ \COMMENT{use every healthy qubit as an independent bit source}
 \ELSE
-  \STATE $M \leftarrow \textsc{MaxMatching}(V,E)$ \COMMENT{Blossom algorithm}
+  \STATE $M \leftarrow \emptyset$, $U \leftarrow \emptyset$
+  \FOR{each $(u,v)\in E$ in ascending order of cz\_err$(u,v)$}
+    \IF{$u\notin U \wedge v\notin U$}
+      \STATE $M \leftarrow M\cup\{(u,v)\}$, $U \leftarrow U\cup\{u,v\}$
+    \ENDIF
+  \ENDFOR
   \STATE \textbf{return} $M$ \COMMENT{list of independent Bell-pair edges}
 \ENDIF
 \end{algorithmic}
@@ -195,20 +224,7 @@ Algorithm~\ref{alg:selection} summarises the healthy-qubit selection and maximum
 \subsection{Circuit Construction}
 
 Algorithm~\ref{alg:hadamard} constructs the depth-1 striped Hadamard circuit. Because every gate is single-qubit and every qubit is measured simultaneously, the circuit's total depth after transpilation remains constant at~1 gate plus the measurement layer, regardless of backend size.
-ple, but the study could not determine whether
-the added circuit complexity of Bell-pair QRNGs is justified
-at all on contemporary superconducting hardware. This work
-resolves that question through a large-scale, controlled comparison. We implement two QRNGs on two IBM Heron-generation
-processors (IBM Fez and IBM Marrakesh) using topology-aware
-qubit selection: (i) a depth-1 striped Hadamard circuit that
-measures every healthy qubit independently, and (ii) a Bellpair circuit with maximum-matching layout and forbidden-state
-discard. Each configuration produced approximately 10 million
-raw bits per processor, evaluated with a four-layer framework
-covering segment-wise bias, min-entropy, the full NIST SP 800-
-22 battery, bias-robust ROC-AUC next-bit prediction, and multiorder Markov dependency, together with a matched-throughput
-cost analysis in shots, QPU-seconds, and USD. The Hadamard
-QRNG yields an order of magnitude lower raw bias (0.0018
-and 0.00
+
 \begin{algorithm}[t]
 \caption{Depth-1 striped Hadamard QRNG}
 \label{alg:hadamard}
@@ -227,10 +243,10 @@ and 0.00
 Algorithm~\ref{alg:bell} constructs the Bell-pair circuit. Each matched edge produces an independent Bell pair; measurements of forbidden outcomes are filtered downstream.
 
 \begin{algorithm}[t]
-\caption{Bell-pair QRNG with maximum matching (discard policy)}
+\caption{Bell-pair QRNG on a coupler matching (discard policy)}
 \label{alg:bell}
 \begin{algorithmic}[1]
-\STATE Given matching $M$ and shot count $N$
+\STATE Given coupler matching $M$ and shot count $N$
 \STATE Initialise $|\psi\rangle = |0\rangle^{\otimes 2|M|}$
 \FOR{each $(q_i,q_j) \in M$ in parallel}
   \STATE apply $H(q_i)$
@@ -250,7 +266,7 @@ Algorithm~\ref{alg:bell} constructs the Bell-pair circuit. Each matched edge pro
 
 \subsection{Statistical Framework and Reproducibility}
 
-The evaluation pipeline is fully deterministic: raw bit streams are stored as text files together with their generation metadata (backend name, calibration snapshot, shot count, job IDs, timestamps), and the analysis scripts operate on those files without re-invoking the QPU. This allows independent re-analysis of the same streams. Full source code and data files are available on request.
+The evaluation pipeline is fully deterministic: raw bit streams are stored as text files together with their generation metadata (backend name, qubits or pairs used, shot count, job IDs, job timestamps, QPU-seconds), and the analysis scripts operate on those files without re-invoking the QPU. The extractor seed and the reports of the NIST tools are stored with them. This allows independent re-analysis of the same streams. Source code and data are available at \url{https://github.com/PeterJasSK/Quantum-research/tree/main/ErrorDetectionVSRawBits}.
 
 \section{Experimental Results}
 \label{sec:results}
@@ -268,123 +284,175 @@ Table~\ref{tab:collection} summarises the four raw streams. Bell-pair streams ar
 \toprule
 \textbf{Design/Backend} & \textbf{Shots} & \textbf{Bits (raw)} & \textbf{QPU~s} & \textbf{Cost (USD)}\\
 \midrule
-Hadamard/F         & 85{,}000  & 10{,}5 mil. & 26 & 41.60  \\
-Bell/F             & 240{,}000 & 10{,} mil. & 73 & 116.80 \\
-Hadamard/M   & 80{,}000  & 9{,} mil. & 26 & 41.60  \\
-Bell/M       & 230{,}000 & 9{,}8 mil.  & 74 & 118.40 \\
+Hadamard/F   & 85{,}000  & 10{,}540{,}000 & 26 & 41.60  \\
+Bell/F       & 240{,}000 & 10{,}016{,}243 & 73 & 116.80 \\
+Hadamard/M   & 80{,}000  &  9{,}040{,}000 & 26 & 41.60  \\
+Bell/M       & 230{,}000 &  9{,}798{,}011 & 74 & 118.40 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \subsection{Segment-wise Bias and Min-Entropy}
 
-Aggregated over the full stream, raw bias is an order of magnitude lower for the Hadamard design than for the Bell-pair design on both processors: 0.0018 versus~0.0175 on Fez, and 0.0025 versus~0.0162 on Marrakesh. A single whole-stream number can mask transient drift or a handful of bad segments, so Fig.~\ref{fig:segbias-fez} and Fig.~\ref{fig:segbias-mar} plot the same quantity, $|p_1-0.5|$, computed on 20 equal-length partitions of each stream  a more informative view because it shows whether the gap is persistent or incidental. On both processors the raw Bell-pair trace sits roughly an order of magnitude above the raw Hadamard trace \emph{throughout the run}, showing that the excess bias is a structural property of the design rather than a localised drift or a transient calibration excursion. Whitened traces (dashed) collapse to near zero regardless of the raw stream's behaviour, confirming that the extractor removes residual imbalance uniformly.
+Aggregated over the full stream, raw bias is lower for the Hadamard design than for the Bell-pair design on both processors: 0.0018 versus~0.0175 on Fez (about 10$\times$), and 0.0025 versus~0.0162 on Marrakesh (about 6$\times$). Averaged per physical source instead, the values are 0.0065 versus~0.0175 (2.7$\times$) and 0.0093 versus~0.0163 (1.8$\times$); Table~\ref{tab:persource} gives the breakdown. A single whole-stream number can mask transient drift or a handful of bad segments, so Fig.~\ref{fig:segbias-fez} and Fig.~\ref{fig:segbias-mar} plot the same quantity, $|p_1-0.5|$, computed on 20 equal-length partitions of each stream --- a more informative view because it shows whether the gap is persistent or incidental. On both processors the raw Bell-pair trace sits well above the raw Hadamard trace \emph{throughout the run}, showing that the excess pooled bias is persistent rather than a localised drift or a transient calibration excursion. Part of this pooled gap reflects cancellation between Hadamard qubits of opposite bias, not a lower bias of each qubit. Extracted traces (dashed) stay near zero for all streams.
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.95\linewidth]{fig_segbias_fez.png}
-\caption{Segment-wise bias $|p_1-0.5|$ across 20 equal partitions of each stream, IBM Fez. Solid lines are raw streams, dashed lines are whitened. The raw Bell-pair trace sits an order of magnitude above the raw Hadamard trace throughout the run.}
+\caption{Segment-wise bias $|p_1-0.5|$ across 20 equal partitions of each stream, IBM Fez. Solid lines are raw streams, dashed lines are after extraction. The raw Bell-pair trace sits about an order of magnitude above the raw Hadamard trace throughout the run.}
 \label{fig:segbias-fez}
 \end{figure}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.95\linewidth]{fig_segbias_marrakesh.png}
-\caption{Segment-wise bias $|p_1-0.5|$ across 20 equal partitions of each stream, IBM Marrakesh. Solid lines are raw streams, dashed lines are whitened. The ordering matches IBM Fez, indicating the effect is not processor-specific.}
+\caption{Segment-wise bias $|p_1-0.5|$ across 20 equal partitions of each stream, IBM Marrakesh. Solid lines are raw streams, dashed lines are after extraction. The ordering matches IBM Fez, indicating the effect is not processor-specific.}
 \label{fig:segbias-mar}
 \end{figure}
 
-Table~\ref{tab:minent} reports the companion metric, per-bit min-entropy, which tracks the same ordering: raw Hadamard streams sit above~0.99 on both processors, while raw Bell-pair streams sit approximately~4--5 percentage points lower. After SHA-512 whitening, min-entropy converges to~$\ge$~0.9992 for every stream  but whitening also discards~25\% of the raw bits to reach that point, so the raw-stream gap still determines how many usable bits a given amount of QPU time buys (Sec.~\ref{sec:cost}).
+Table~\ref{tab:minent} reports min-entropy. The plug-in value of the pooled streams is approximately 4--5 percentage points lower for Bell pairs. Averaged per source, the gap is smaller: 3.1~points on Fez (0.9815 versus~0.9505) and 2.0~points on Marrakesh (0.9741 versus~0.9539). The SP 800-90B non-IID estimates are lower for all streams and keep the same ordering, with a gap of 7.5~points on Fez and 4.7~points on Marrakesh. In every stream the minimum comes from the compression estimator. These estimates are conservative: as a calibration, $10^7$ bits from the operating system's cryptographic generator scored only~0.909 with the same tool, also set by the compression estimator. The two Hadamard streams are therefore not distinguishable from ideal bits by this measure, whereas both Bell-pair streams fall below that level.
 
 \begin{table}[H]
-\caption{Per-bit min-entropy by stream. Higher is better; ideal is 1.0.}
+\caption{Min-entropy per raw bit, and fraction of raw bits kept by the Toeplitz extractor sized from the SP 800-90B estimate.}
 \label{tab:minent}
 \centering
 \small
-\begin{tabular}{@{}lcc@{}}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccc@{}}
 \toprule
-\textbf{Stream} & \textbf{Bits} & \textbf{Min-entropy/bit}\\
+ & \multicolumn{2}{c}{\textbf{Plug-in}} & \textbf{800-90B} & \textbf{Bits}\\
+\textbf{Raw stream} & pooled & per source & \textbf{non-IID} & \textbf{kept}\\
 \midrule
-Hadamard/Fez raw       & 10{,}540{,}000 & 0.9949 \\
-Hadamard/Fez white     &  7{,}905{,}000 & 0.9992 \\
-Bell/Fez raw           & 10{,}016{,}243 & 0.9504 \\
-Bell/Fez white         &  7{,}512{,}184 & 0.9994 \\
+Had./Fez & 0.9949 & 0.9815 & 0.9188 & 90.6\% \\
+Bell/Fez & 0.9504 & 0.9505 & 0.8437 & 83.1\% \\
+Had./Marr. & 0.9927 & 0.9741 & 0.9156 & 90.3\% \\
+Bell/Marr. & 0.9539 & 0.9539 & 0.8685 & 85.6\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The pooled values above can hide biases of opposite sign that cancel when bits from different qubits are interleaved. Table~\ref{tab:persource} and Fig.~\ref{fig:persource} therefore report bias and plug-in min-entropy, $-\log_2\max(p_0,p_1)$, computed separately for each physical source: one qubit for the Hadamard design, one pair after discard for the Bell-pair design. Hadamard qubits are biased in both directions, so their pooled bias understates the typical per-qubit bias, whereas every Bell pair is biased towards~0 and no cancellation occurs. Per source, the mean bias of the Bell-pair design is~2.7$\times$ (Fez) and~1.8$\times$ (Marrakesh) that of the Hadamard design, a smaller gap than the pooled values suggest. The single most biased source on Marrakesh is a Hadamard qubit (qubit~11, $p_1=0.395$). The statistical standard error of $p_1$ for one source is at most~0.0018. The sources also drift: over ten consecutive time blocks, $p_1$ of a single source changed by up to 0.109 (Hadamard/Marrakesh) and 0.073 (Bell/Marrakesh), against 0.029 and 0.015 on Fez.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{fig_persource.png}
+\caption{Signed bias $p_1-0.5$ of every physical source (dots) and of the pooled stream (black bars). Hadamard qubits scatter on both sides of zero, so their pooled bias is small; all Bell pairs lie below zero.}
+\label{fig:persource}
+\end{figure}
+
+\begin{table}[H]
+\caption{Bias and min-entropy per physical source (one qubit for Hadamard, one pair after discard for Bell), compared with the pooled raw stream.}
+\label{tab:persource}
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Quantity} & \textbf{Had./F} & \textbf{Bell/F} & \textbf{Had./M} & \textbf{Bell/M}\\
 \midrule
-Hadamard/Marr.\ raw    &  9{,}040{,}000 & 0.9927 \\
-Hadamard/Marr.\ white  &  6{,}780{,}000 & 0.9993 \\
-Bell/Marr.\ raw        &  9{,}798{,}011 & 0.9539 \\
-Bell/Marr.\ white      &  7{,}348{,}512 & 0.9999 \\
+Number of sources          & 124    & 43     & 113    & 44     \\
+Pooled $|p_1-0.5|$         & 0.0018 & 0.0175 & 0.0025 & 0.0162 \\
+Mean $|p_1-0.5|$           & 0.0065 & 0.0175 & 0.0093 & 0.0163 \\
+Median $|p_1-0.5|$         & 0.0051 & 0.0169 & 0.0052 & 0.0152 \\
+Maximum $|p_1-0.5|$        & 0.0269 & 0.0288 & 0.1050 & 0.0433 \\
+Sources with $p_1<0.5$     & 44\%   & 100\%  & 57\%   & 100\%  \\
+\midrule
+Pooled min-entropy         & 0.9949 & 0.9504 & 0.9927 & 0.9539 \\
+Mean min-entropy           & 0.9815 & 0.9505 & 0.9741 & 0.9539 \\
+Minimum min-entropy        & 0.9243 & 0.9193 & 0.7251 & 0.8801 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Effect of Discarding Forbidden Outcomes}
+\label{sec:discardkeep}
+
+The comparison between designs changes the circuit as well as the error detection. To isolate the effect of error detection, we re-decoded the same Bell-pair measurements without discarding. When every outcome is kept, the emitted bit must be taken from one of the two qubits; we report both choices, the first qubit (control, $q_i$) and the second qubit (target, $q_j$) of each pair. For accepted outcomes both choices give the same bit as the discard policy, so the policies differ only in how forbidden outcomes are treated.
+
+Table~\ref{tab:discardkeep} shows that discarding changes bias only slightly, and that the direction depends on the reference. Relative to keeping the first qubit, discarding lowers the pooled bias by~0.0008 (Fez) and~0.0014 (Marrakesh); relative to keeping the second qubit, it raises the bias by~0.0019 and~0.0025. This follows from the forbidden outcomes being unequal in frequency: $|01\rangle$ occurs in 1.61\% and~1.79\% of pair measurements, against 1.34\% and~1.40\% for $|10\rangle$. In every case a bias of 0.014--0.018 towards~0 remains. Discarding therefore does not remove the bias of the Bell-pair source, while it costs 2.94\% and~3.18\% of the bits.
+
+\begin{table}[H]
+\caption{Bell-pair streams decoded with and without discarding forbidden outcomes, from the same measurements. ``Keep'' emits the bit of the first (control) or second (target) qubit for every outcome. Per-pair values are means over pairs.}
+\label{tab:discardkeep}
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Quantity} & \textbf{Discard} & \textbf{Keep 1st} & \textbf{Keep 2nd}\\
+\midrule
+\multicolumn{4}{@{}l}{\emph{IBM Fez (43 pairs)}}\\
+Bits                      & 10{,}016{,}243 & 10{,}320{,}000 & 10{,}320{,}000 \\
+Pooled $|p_1-0.5|$        & 0.0175 & 0.0183 & 0.0156 \\
+Per-pair $|p_1-0.5|$      & 0.0175 & 0.0183 & 0.0156 \\
+Pooled min-entropy        & 0.9504 & 0.9481 & 0.9556 \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{IBM Marrakesh (44 pairs)}}\\
+Bits                      & 9{,}798{,}011 & 10{,}120{,}000 & 10{,}120{,}000 \\
+Pooled $|p_1-0.5|$        & 0.0162 & 0.0177 & 0.0138 \\
+Per-pair $|p_1-0.5|$      & 0.0163 & 0.0178 & 0.0139 \\
+Pooled min-entropy        & 0.9539 & 0.9499 & 0.9608 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \subsection{NIST SP 800-22 Results}
 
-Table~\ref{tab:nist-fez} and Table~\ref{tab:nist-marrakesh} report, per processor, the number of 1{,}000{,}000-bit partitions (out of 5) that passed each NIST SP 800-22 test, with the overall pass rate on the bottom row. On raw streams, the Hadamard design achieves~0.62 (Fez) and~0.68 (Marrakesh); the Bell-pair design achieves~0.45 (Fez) and~0.48 (Marrakesh). The raw Bell-pair streams fail every bias-sensitive test (Monobit, Frequency Within Block, Cumulative Sums, Runs, Serial, Approximate Entropy) on all five partitions of both processors, while the raw Hadamard streams fail only a strict subset of those same tests. After SHA-512 whitening, every whitened stream passes essentially all tests (overall pass rates~0.99--1.00).
+Table~\ref{tab:nist} reports the results for sequences of $10^5$ bits, where both NIST criteria can be applied. Of the nine tests other than Non-overlapping Template, the raw Hadamard streams fail 2 (Fez) and 3 (Marrakesh), and the raw Bell-pair streams fail 7 and 7. The failures concern tests that respond to an excess of zeros or ones, as expected for biased input: both designs fail Monobit and Cumulative Sums, and the larger bias of the Bell-pair streams also affects the block, run, pattern and entropy tests. These tests are not independent of each other, so the counts summarise the effect of bias and should not be read as separate pieces of evidence. After extraction, all four streams pass all nine tests. A few of the 148 templates (0--4 per stream) fall below the threshold, about what is expected when 148 templates are tested at this level.
 
-\begin{table}[H]
-\caption{NIST SP 800-22 on IBM Fez: partitions passed out of 5 (raw~=~unwhitened, wh~=~whitened).}
-\label{tab:nist-fez}
+Table~\ref{tab:nistlong} lists the five tests that need sequences of $10^6$ bits. With at most ten sequences per stream these counts are only indicative. The raw Bell-pair streams fail the Overlapping Template test on every sequence.
+
+\begin{table*}[t]
+\caption{NIST SP 800-22 on sequences of $10^5$ bits: sequences passed / sequences tested (ext.\ = after Toeplitz extraction). An asterisk marks a failed proportion or uniformity criterion. For tests with two statistics the lower count is shown.}
+\label{tab:nist}
 \centering
 \small
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}lcccc@{}}
+\begin{tabular}{@{}lcccccccc@{}}
 \toprule
-\textbf{Test} & \textbf{Had raw} & \textbf{Had wh} & \textbf{Bell raw} & \textbf{Bell wh}\\
+ & \multicolumn{4}{c}{\textbf{IBM Fez}} & \multicolumn{4}{c}{\textbf{IBM Marrakesh}}\\
+\cmidrule(lr){2-5}\cmidrule(l){6-9}
+\textbf{Test} & Had.\ raw & Had.\ ext. & Bell raw & Bell ext. & Had.\ raw & Had.\ ext. & Bell raw & Bell ext.\\
 \midrule
-Approx.\ Entropy          & 1/5 & 5/5 & 0/5 & 5/5 \\
-Binary Matrix Rank        & 5/5 & 5/5 & 5/5 & 5/5 \\
-Cumulative Sums           & 0/5 & 5/5 & 0/5 & 5/5 \\
-Discrete Fourier Transf.  & 5/5 & 4/5 & 5/5 & 5/5 \\
-Frequency Within Block    & 4/5 & 5/5 & 0/5 & 5/5 \\
-Linear Complexity         & 5/5 & 5/5 & 5/5 & 5/5 \\
-Longest Run of Ones       & 5/5 & 5/5 & 2/5 & 5/5 \\
-Maurer's Universal        & 5/5 & 5/5 & 5/5 & 5/5 \\
-Monobit                   & 0/5 & 5/5 & 0/5 & 5/5 \\
-Non-Overlapping Templ.    & 5/5 & 5/5 & 5/5 & 5/5 \\
-Random Excursion          & --  & 4/4 & --  & 4/4 \\
-Random Excursion Var.     & --  & 4/4 & --  & 4/4 \\
-Runs                      & 1/5 & 5/5 & 0/5 & 5/5 \\
-Serial                    & 1/5 & 5/5 & 0/5 & 5/5 \\
+Monobit & 94/105$^{*}$ & 94/95 & 0/100$^{*}$ & 82/83 & 69/90$^{*}$ & 80/81 & 0/97$^{*}$ & 82/83 \\
+Frequency Within Block & 103/105 & 92/95 & 35/100$^{*}$ & 83/83 & 90/90 & 81/81 & 46/97$^{*}$ & 82/83 \\
+Cumulative Sums & 95/105$^{*}$ & 95/95 & 0/100$^{*}$ & 82/83 & 70/90$^{*}$ & 80/81 & 0/97$^{*}$ & 82/83 \\
+Runs & 103/105 & 94/95 & 0/100$^{*}$ & 82/83 & 84/90$^{*}$ & 80/81 & 0/97$^{*}$ & 81/83 \\
+Longest Run of Ones & 103/105 & 94/95 & 8/100$^{*}$ & 83/83 & 89/90 & 80/81 & 15/97$^{*}$ & 83/83 \\
+Binary Matrix Rank & 104/105 & 95/95 & 99/100 & 83/83 & 90/90 & 80/81 & 95/97 & 83/83 \\
+Discrete Fourier Transf. & 104/105 & 94/95 & 98/100 & 81/83 & 89/90 & 80/81 & 95/97 & 82/83 \\
+Approximate Entropy & 104/105 & 94/95 & 37/100$^{*}$ & 82/83 & 88/90 & 80/81 & 44/97$^{*}$ & 83/83 \\
+Serial & 104/105 & 93/95 & 89/100$^{*}$ & 82/83 & 90/90 & 81/81 & 89/97$^{*}$ & 81/83 \\
+Non-overlapping Templ.$^{\dagger}$ & 148/148 & 146/148 & 94/148 & 147/148 & 143/148 & 148/148 & 99/148 & 144/148 \\
 \midrule
-\textbf{OVERALL pass rate} & \textbf{0.62} & \textbf{0.99} & \textbf{0.45} & \textbf{1.00} \\
+Tests failed (of 9, excl.\ templ.) & 2 & 0 & 7 & 0 & 3 & 0 & 7 & 0 \\
 \bottomrule
+\multicolumn{9}{@{}l}{\footnotesize $^{\dagger}$Number of the 148 templates that meet both criteria.}
 \end{tabular}
-\end{table}
+\end{table*}
 
-\begin{table}[H]
-\caption{NIST SP 800-22 on IBM Marrakesh: partitions passed out of 5 (raw~=~unwhitened, wh~=~whitened).}
-\label{tab:nist-marrakesh}
+\begin{table*}[t]
+\caption{NIST SP 800-22 tests that need sequences of $10^6$ bits: sequences passed / sequences tested (lowest count over sub-tests). Random Excursions tests apply only to sequences with enough zero crossings. Descriptive only.}
+\label{tab:nistlong}
 \centering
 \small
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}lcccc@{}}
+\begin{tabular}{@{}lcccccccc@{}}
 \toprule
-\textbf{Test} & \textbf{Had raw} & \textbf{Had wh} & \textbf{Bell raw} & \textbf{Bell wh}\\
+ & \multicolumn{4}{c}{\textbf{IBM Fez}} & \multicolumn{4}{c}{\textbf{IBM Marrakesh}}\\
+\cmidrule(lr){2-5}\cmidrule(l){6-9}
+\textbf{Test} & Had.\ raw & Had.\ ext. & Bell raw & Bell ext. & Had.\ raw & Had.\ ext. & Bell raw & Bell ext.\\
 \midrule
-Approx.\ Entropy          & 2/5 & 5/5 & 0/5 & 5/5 \\
-Binary Matrix Rank        & 5/5 & 5/5 & 5/5 & 5/5 \\
-Cumulative Sums           & 0/5 & 5/5 & 0/5 & 5/5 \\
-Discrete Fourier Transf.  & 5/5 & 5/5 & 5/5 & 5/5 \\
-Frequency Within Block    & 3/5 & 5/5 & 0/5 & 5/5 \\
-Linear Complexity         & 5/5 & 5/5 & 5/5 & 5/5 \\
-Longest Run of Ones       & 5/5 & 5/5 & 4/5 & 5/5 \\
-Maurer's Universal        & 5/5 & 5/5 & 5/5 & 5/5 \\
-Monobit                   & 2/5 & 5/5 & 0/5 & 5/5 \\
-Non-Overlapping Templ.    & 5/5 & 5/5 & 5/5 & 5/5 \\
-Random Excursion          & --  & 3/3 & --  & 5/5 \\
-Random Excursion Var.     & --  & 3/3 & --  & 5/5 \\
-Runs                      & 2/5 & 5/5 & 0/5 & 5/5 \\
-Serial                    & 2/5 & 5/5 & 0/5 & 5/5 \\
-\midrule
-\textbf{OVERALL pass rate} & \textbf{0.68} & \textbf{1.00} & \textbf{0.48} & \textbf{1.00} \\
+Overlapping Template & 10/10 & 9/9 & 0/10 & 8/8 & 8/9 & 8/8 & 0/9 & 8/8 \\
+Maurer's Universal & 10/10 & 9/9 & 7/10 & 8/8 & 9/9 & 8/8 & 6/9 & 8/8 \\
+Linear Complexity & 10/10 & 9/9 & 9/10 & 8/8 & 9/9 & 8/8 & 9/9 & 8/8 \\
+Random Excursions & 1/1 & 5/5 & -- & 6/6 & 1/1 & 4/5 & -- & 6/6 \\
+Random Excursions Var. & 1/1 & 5/5 & -- & 6/6 & 1/1 & 4/5 & -- & 6/6 \\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
 \subsection{Next-Bit Prediction}
 
-Table~\ref{tab:nextbit} reports next-bit prediction with logistic regression on a representative window (16 preceding bits). Because the primary signal is ROC-AUC with a Hanley--McNeil 95\% CI, the metric is unaffected by bias itself: a stream that is heavily biased but structurally memoryless still records AUC~$\approx 0.5$. All four raw streams, and their whitened versions, pass the strict test on every window  there is no learnable short-range structure in either design on either processor. Note that the Bell-pair raw \emph{accuracy} (0.516 on Fez, 0.517 on Marrakesh) is elevated relative to the Hadamard raw accuracy (0.500 on Fez, 0.503 on Marrakesh), but so is the majority baseline (0.517, 0.517 for Bell; 0.500, 0.505 for Hadamard). The accuracy elevation is entirely attributable to bias, not to learnable dependency, which is precisely what a bias-robust AUC metric is designed to reveal.
+Table~\ref{tab:nextbit} reports next-bit prediction with logistic regression on a representative window (16 preceding bits); Figs.~\ref{fig:nextbit-fez} and~\ref{fig:nextbit-mar} show all three windows. A stream that is biased but memoryless still records AUC~$\approx 0.5$. All streams pass on every window. Of the 24 confidence intervals, 22 include~0.5. The two exceptions belong to the extracted Hadamard/Marrakesh stream (0.5004--0.5063 for $W=8$ and 0.5002--0.5060 for $W=24$). We repeated the test on twelve further segments of that stream: 4 of 36 intervals excluded~0.5, with no consistent sign, so we attribute the exceptions to chance. Within a reach of 24 bits, we therefore find no relevant learnable structure in either design. This test cannot see the per-qubit bias of Table~\ref{tab:persource}: a predictor that knows which qubit produced each bit would do better than the majority baseline. Note that the Bell-pair raw \emph{accuracy} (0.516 on Fez, 0.517 on Marrakesh) is elevated relative to the Hadamard raw accuracy (0.500 on Fez, 0.503 on Marrakesh), but so is the majority baseline (0.517, 0.517 for Bell; 0.500, 0.505 for Hadamard). The higher accuracy therefore reflects bias, not learnable dependency.
 
 \begin{table}[H]
 \caption{Next-bit prediction (window 16, representative). Bias-robust AUC verdict is PASS for all streams.}
@@ -395,14 +463,14 @@ Table~\ref{tab:nextbit} reports next-bit prediction with logistic regression on 
 \toprule
 \textbf{Stream} & \textbf{Acc.} & \textbf{Maj.\ base} & \textbf{AUC}  & \textbf{Verdict}\\
 \midrule
-Had./Fez raw     & 0.499 & 0.500 & 0.500 & PASS \\
-Had./Fez white   & 0.499 & 0.501 & 0.499 & PASS \\
-Bell/Fez raw     & 0.516 & 0.517 & \bibitem{jasframework} P.~Ja\v{s}, ``A multi-method framework for objective randomness evaluation,'' companion paper, 2026.0.500 & PASS \\
-Bell/Fez white   & 0.502 & 0.501 & 0.502 & PASS \\
-Had./Marr.\ raw  & 0.503 & 0.505 & 0.500 & PASS \\
-Had./Marr.\ wh.  & 0.499 & 0.500 & 0.499 & PASS \\
-Bell/Marr.\ raw  & 0.517 & 0.517 & 0.500 & PASS \\
-Bell/Marr.\ wh.  & 0.501 & 0.501 & 0.503 & PASS \\
+Had./Fez raw & 0.499 & 0.500 & 0.500 & PASS \\
+Had./Fez ext. & 0.498 & 0.501 & 0.498 & PASS \\
+Bell/Fez raw & 0.516 & 0.517 & 0.500 & PASS \\
+Bell/Fez ext. & 0.499 & 0.501 & 0.499 & PASS \\
+Had./Marr. raw & 0.503 & 0.505 & 0.500 & PASS \\
+Had./Marr. ext. & 0.501 & 0.501 & 0.503 & PASS \\
+Bell/Marr. raw & 0.517 & 0.517 & 0.500 & PASS \\
+Bell/Marr. ext. & 0.500 & 0.501 & 0.502 & PASS \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -410,20 +478,22 @@ Bell/Marr.\ wh.  & 0.501 & 0.501 & 0.503 & PASS \\
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.95\linewidth]{fig_nextbit_fez.png}
-\caption{ next-bit prediction on IBM Fez: ROC-AUC vs.\ window size $W\in\{8,16,24\}$ with 95\% Hanley--McNeil confidence intervals. Every stream's CI includes the chance line at 0.5.}
+\caption{Bias-robust next-bit prediction on IBM Fez: ROC-AUC vs.\ window size $W\in\{8,16,24\}$ with 95\% Hanley--McNeil confidence intervals. All intervals include the chance line at 0.5.}
 \label{fig:nextbit-fez}
 \end{figure}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.95\linewidth]{fig_nextbit_marrakesh.png}
-\caption{ next-bit prediction on IBM Marrakesh: ROC-AUC vs.\ window size $W\in\{8,16,24\}$ with 95\% Hanley--McNeil confidence intervals. The raw accuracy elevation of the Bell-pair streams (Table~\ref{tab:nextbit}) is entirely attributable to bias, not to learnable structure.}
+\caption{Bias-robust next-bit prediction on IBM Marrakesh: ROC-AUC vs.\ window size $W\in\{8,16,24\}$ with 95\% Hanley--McNeil confidence intervals. Two intervals of the extracted Hadamard stream narrowly exclude 0.5; see text.}
 \label{fig:nextbit-mar}
 \end{figure}
 
 \subsection{Multi-Order Markov Dependency}
 
-Table~\ref{tab:markov} reports Markov predictor accuracy in excess of the majority baseline at orders 1, 2, and~4. The excess magnitudes are~$\le 0.0013$ across all streams and orders, and the verdicts are uniformly PASS. Again, the raw bias itself does not lift these bars: this metric detects dependency, not bias.
+Table~\ref{tab:markov} reports Markov predictor accuracy in excess of the majority baseline at orders 1, 2, and~4. The excess lies between~$-0.0023$ and~$+0.0020$ across all streams and orders, and all streams pass.
+
+The per-source check extends this to the time scale of whole shots. The largest correlation between consecutive shots of one source is~0.012 in absolute value. Of the 324 sources, one exceeds five standard errors, a pair on Marrakesh; slow drift of $p_1$ would produce such a correlation. No pair of sources within a shot shows a correlation above five standard errors (15{,}803 pairs tested, largest absolute value~0.016).
 
 \begin{table}[H]
 \caption{Markov dependency: accuracy above majority baseline (higher $=$ more dependency). All streams pass.}
@@ -434,14 +504,14 @@ Table~\ref{tab:markov} reports Markov predictor accuracy in excess of the majori
 \toprule
 \textbf{Stream} & \textbf{o1 excess} & \textbf{o2 excess} & \textbf{o4 excess}\\
 \midrule
-Had./Fez raw           &  0.0012 &  0.0012 &  0.0009 \\
-Had./Fez white         &  0.0013 &  0.0005 & $-$0.0019 \\
-Bell/Fez raw           &  0.0006 &  0.0006 &  0.0006 \\
-Bell/Fez white         &  0.0012 & $-$0.0009 & $-$0.0013 \\
-Had./Marr.\ raw        & $-$0.0010 & $-$0.0010 & $-$0.0010 \\
-Had./Marr.\ white      & $-$0.0028 & $-$0.0023 & $-$0.0005 \\
-Bell/Marr.\ raw        &  0.0013 &  0.0013 &  0.0013 \\
-Bell/Marr.\ white      & $-$0.0015 & $-$0.0015 & $-$0.0010 \\
+Had./Fez raw & 0.0012 & 0.0012 & 0.0009 \\
+Had./Fez ext. & $-$0.0005 & $-$0.0012 & 0.0020 \\
+Bell/Fez raw & 0.0006 & 0.0006 & 0.0006 \\
+Bell/Fez ext. & $-$0.0011 & $-$0.0011 & $-$0.0006 \\
+Had./Marr. raw & $-$0.0010 & $-$0.0010 & $-$0.0010 \\
+Had./Marr. ext. & $-$0.0011 & $-$0.0016 & $-$0.0004 \\
+Bell/Marr. raw & 0.0013 & 0.0013 & 0.0013 \\
+Bell/Marr. ext. & $-$0.0008 & $-$0.0018 & $-$0.0023 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -471,23 +541,47 @@ Bell / Hadamard (M) & \multicolumn{4}{c}{\textbf{2.63}$\times$}\\
 \end{tabular}
 \end{table}
 
-\subsection{Cost--Quality Summary}
-
-Combining the raw NIST pass rate (Tables~\ref{tab:nist-fez} and~\ref{tab:nist-marrakesh}, bottom rows) with the cost per usable megabit (Table~\ref{tab:cost}) yields the summary in Table~\ref{tab:tradeoff}. The Hadamard configurations dominate both axes simultaneously: higher quality and lower cost on both processors. No trade-off exists in the classical sense  the Bell-pair design is Pareto-dominated.
+Table~\ref{tab:costext} gives the cost per extracted bit, which also accounts for the lower entropy of the Bell-pair streams. The Bell/Hadamard ratio in QPU time rises to 3.22$\times$ on Fez and 2.77$\times$ on Marrakesh.
 
 \begin{table}[H]
-\caption{Cost--quality summary: raw NIST pass rate vs.\ USD per usable megabit.}
+\caption{Cost per $10^6$ extracted bits (after forbidden-state discard and Toeplitz extraction).}
+\label{tab:costext}
+\centering
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Design/Backend} & \textbf{Shots} & \textbf{QPU~s} & \textbf{Cost (\$)}\\
+\midrule
+Had./Fez & 8{,}902 & 2.72 & 4.36 \\
+Bell/Fez & 28{,}841 & 8.77 & 14.04 \\
+Had./Marr. & 9{,}802 & 3.19 & 5.10 \\
+Bell/Marr. & 27{,}436 & 8.83 & 14.12 \\
+\midrule
+Bell / Hadamard (F) & \multicolumn{3}{c}{\textbf{3.22}$\times$}\\
+Bell / Hadamard (M) & \multicolumn{3}{c}{\textbf{2.77}$\times$}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Cost--Quality Summary}
+
+Table~\ref{tab:tradeoff} combines mean per-source bias, the SP 800-90B estimate, and cost per extracted megabit. On both processors the Hadamard design is better on all three measures, so there is no trade-off between the designs: the Bell-pair design is dominated.
+
+\begin{table}[H]
+\caption{Cost--quality summary.}
 \label{tab:tradeoff}
 \centering
 \small
-\begin{tabular}{@{}lcc@{}}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccc@{}}
 \toprule
-\textbf{Design/Backend} & \textbf{Raw NIST pass rate} & \textbf{USD / $10^6$ bits}\\
+\textbf{Design/} & \textbf{Mean bias} & \textbf{800-90B} & \textbf{USD / $10^6$}\\
+\textbf{Backend} & \textbf{per source} & \textbf{estimate} & \textbf{extr.\ bits}\\
 \midrule
-Hadamard/F            & 0.62 & \phantom{0}3.95 \\
-Bell/F                & 0.45 & 11.66 \\
-Hadamard/M      & 0.68 & \phantom{0}4.60 \\
-Bell/M          & 0.48 & 12.08 \\
+Had./Fez & 0.0065 & 0.919 & 4.36 \\
+Bell/Fez & 0.0175 & 0.844 & 14.04 \\
+Had./Marr. & 0.0093 & 0.916 & 5.10 \\
+Bell/Marr. & 0.0163 & 0.868 & 14.12 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -495,53 +589,55 @@ Bell/M          & 0.48 & 12.08 \\
 \section{Discussion}
 \subsection{Answering the Research Question}
 
-The research question was whether Bell-pair error detection produces better bits than a raw depth-1 Hadamard QRNG, and whether any advantage is worth its cost. The answer is \textbf{no on both counts}, at current IBM Heron fidelities: Bell-pair raw streams are~$\sim$10$\times$ more biased, have~$\sim$4--5 points lower min-entropy, fail more NIST tests, and cost~$\sim$2.8$\times$ more per usable bit. The direction is identical on both processors, so this is not an artefact of one backend.
+The research question was whether Bell-pair error detection produces better bits than a raw depth-1 Hadamard QRNG, and whether any advantage is worth its cost. The answer is \textbf{no on both counts}, at current IBM Heron fidelities: Bell-pair raw streams are more biased (about 10$\times$ on Fez and 6$\times$ on Marrakesh when pooled; 2.7$\times$ and 1.8$\times$ per source), have lower min-entropy ($\sim$4--5 points pooled; 2--3 points per source), fail more NIST tests, and cost 2.6--3.0$\times$ more per raw bit and 2.8--3.2$\times$ more per extracted bit. Discarding forbidden outcomes does not change this picture (Table~\ref{tab:discardkeep}). The direction is identical on both processors, so this is not an artefact of one backend.
 
 \subsection{Why Bell-Pair Error Detection Failed to Help}
 
-Detecting forbidden states is correct in principle, but two mechanisms undermine it in practice:
+Discarding removes outcomes in which the two qubits disagree. It leaves the balance between $|00\rangle$ and $|11\rangle$ almost untouched, and that balance sets the bias of the output. The measurements establish this effect but not its physical cause; the following explanations are hypotheses.
 
-\emph{Two-qubit gate error dominates.} A Hadamard circuit exposes each bit to one single-qubit rotation and one measurement; a Bell-pair circuit adds a two-qubit gate (fidelity~$\sim$99\% vs.\ $\sim$99.9\% for single-qubit gates on Heron) and a second measurement. Discarding forbidden states only catches errors that flip \emph{one} qubit of the pair --- correlated errors flipping both pass through undetected as biased $|00\rangle$/$|11\rangle$ outcomes. Residual bias after discard remains~$\sim$0.017, confirming the detector catches only a small share of the effective bias.
+\emph{Asymmetric errors.} All 87 Bell pairs are biased towards~0. Errors that act symmetrically on~0 and~1 cannot produce this, so an asymmetric mechanism must contribute. Candidates are energy relaxation ($T_1$) during the longer Bell-pair circuit, asymmetric readout of two qubits instead of one, and errors in state preparation or in the two-qubit gate. The two-qubit entangled circuits of Gnatowski et al.\ on IQM hardware show a bias in the same direction, which their measurement-error model did not explain~\cite{gnatowski2025}. Separating these contributions would need readout-calibration circuits run alongside the generator. Residual bias after discard remains~$\sim$0.017, and keeping the forbidden outcomes instead changes it by at most~0.0025 (Table~\ref{tab:discardkeep}), so the detector has little effect on the bias.
 
-\emph{Hadamard has fewer bias sources.} Its only significant bias source is single-qubit readout asymmetry, averaging to~$\sim$0.002 across 100+ healthy qubits. Bell-pair adds entangling-gate infidelity and cross-talk, neither corrected by the discard filter.
+\emph{Hadamard has fewer bias sources.} Each bit depends on one single-qubit rotation and one measurement, so rotation error and readout asymmetry are the likely sources of its bias. The mean per-qubit bias is 0.0065 on Fez and 0.0093 on Marrakesh; because the sign varies between qubits, these biases largely cancel across 100+ healthy qubits, leaving a pooled bias of only~$\sim$0.002. Bell pairs are all biased towards~0, so their pooled and per-source biases coincide at~$\sim$0.017. 
 
 \emph{Throughput.} Bell-pair yields one bit per two qubits per shot, versus one bit per qubit for Hadamard --- a 2$\times$ disadvantage before quality is even considered.
 
-\subsection{Relationship to the Preliminary Study}
-
-The preliminary finding --- include beats discard within the Bell-pair design --- is not overturned here; it remains a valid policy-level observation. But the present work asks whether Bell-pair (either policy) beats a simpler alternative, and the answer is no: even taking the include-policy benefit at face value, bias would fall only to~$\sim$0.010, still an order of magnitude above Hadamard and still 2.8$\times$ more costly.
-
 \subsection{On the Role of Post-Processing}
 
-After SHA-512 whitening, all four streams pass every test identically --- so does the raw comparison matter? Yes, for three reasons. Whitening discards 25\% of raw bits, so any raw disadvantage becomes a proportional throughput penalty. Whitening cannot create entropy that isn't there: Hadamard's raw min-entropy ($\sim$0.995) versus Bell-pair's ($\sim$0.951) reflects a real structural gap in the physical source, even when whitened bias looks identical~\cite{barak2003extractors}. And cost is incurred in QPU-seconds producing raw bits, not in the free offline whitening step --- so a source needing more shots per usable bit is simply more expensive.
+After Toeplitz extraction, all four streams pass the statistical tests, so the raw comparison matters only through cost. An extractor cannot create entropy; it can only concentrate what the source provides~\cite{barak2003extractors}. A source with lower min-entropy must therefore give up more raw bits: 17\% and~14\% for Bell pairs against 9\% and~10\% for Hadamard. Since cost is incurred in the QPU-seconds that produce raw bits, and not in the offline extraction, this loss adds to the throughput disadvantage of the Bell-pair design. The extracted fractions depend on the SP 800-90B estimates, which are conservative. With per-source plug-in min-entropy instead, more bits could be kept for both designs, and the cost ratios would be close to 3.1$\times$ and 2.7$\times$.
 
 \subsection{Cost--Quality Trade-off: When Would Bell Ever Win?}
 
-Two changes could make Bell-pair worthwhile: (i)~entangling-gate fidelity improving by roughly an order of magnitude relative to readout error, closing the quality gap, though cost parity would additionally require topology-bounded yield improvements; or (ii)~a fault-tolerant regime with active error correction on the entangling operation, the follow-up direction anticipated in~\cite{jaspreliminary}. Until then, a fault-tolerant Bell-pair QRNG would need to beat Hadamard on quality \emph{and} justify its error-correction overhead.
+A Bell-pair design has a throughput disadvantage of at least 2$\times$, because it uses two qubits per bit. To be worthwhile it would have to deliver clearly more extractable entropy per bit than a Hadamard source. That is not possible here, since the Hadamard streams already score as high as ideal bits in the SP 800-90B estimate. Entanglement could still pay off for a different goal, namely certified randomness based on a Bell test, which a Hadamard source cannot offer and which we did not attempt.
 
 \subsection{Scientific Value of a Negative Result}
 
-This is a negative result in the technical sense: an intuitive hypothesis --- error detection improves QRNG quality --- is refuted by controlled measurement. Such results matter: they prevent unnecessary complexity and redirect effort toward mechanisms with a realistic chance of working. Here, the cheapest design (depth-1 Hadamard) is also the best-quality design on current IBM Heron hardware; Bell-pair QRNGs merit revisiting only once entangling-gate fidelity improves substantially or fault-tolerant execution becomes practical.
+This is a negative result in the technical sense: an intuitive hypothesis --- error detection improves QRNG quality --- is refuted by controlled measurement. Such results matter: they prevent unnecessary complexity and redirect effort toward mechanisms with a realistic chance of working. Here, the cheapest design (depth-1 Hadamard) is also the best-quality design on current IBM Heron hardware; Bell-pair QRNGs merit revisiting where entanglement is used for certification rather than for error detection.
 
 \subsection{Limitations}
 
-Three limitations bound this conclusion. First, both processors are IBM Heron rev~2; the result may not generalise to other architectures (Google Willow, IQM Emerald, Rigetti Ankaa), ion-trap systems (IonQ, Quantinuum), or photonic platforms. Second, we implemented error \emph{detection}, not true fault-tolerant QEC, which was infeasible on Heron-class hardware without dedicated ancilla infrastructure. Third, the experiment spans a bounded calibration window; IBM's calibration can shift across weeks, so exact bias values should not be treated as processor invariants.
+Several limitations bound this conclusion. First, both processors are IBM Heron rev~2; the result may not generalise to other architectures (Google Willow, IQM Emerald, Rigetti Ankaa), ion-trap systems (IonQ, Quantinuum), or photonic platforms. Second, we implemented error \emph{detection}, not true fault-tolerant QEC, which was infeasible on Heron-class hardware without dedicated ancilla infrastructure. Third, the experiment spans a bounded calibration window; IBM's calibration can shift across weeks, so exact bias values should not be treated as processor invariants. Fourth, the SP 800-90B values are estimates on sequential data without restart tests, and individual qubits have too few samples (80{,}000--240{,}000 shots) for a per-qubit assessment, which needs $10^6$. Fifth, the five long-sequence SP 800-22 tests are based on 8--10 sequences only. Sixth, the greedy matching is not guaranteed to be a maximum matching, so a better layout could reduce the cost gap somewhat; it could not remove it, since each pair uses two qubits. Seventh, the bits are generated on a remote processor, so the provider can see them and the user must trust it. The output is therefore not suitable for secret keys. The study compares two quantum designs and does not claim an advantage over classical or dedicated hardware generators.
 
 \subsection{Future Work}
 
-Worthwhile extensions include: replication on non-IBM superconducting hardware (IQM Emerald, Rigetti Ankaa) and on ion-trap/photonic platforms, to test generality; repeating the comparison once fault-tolerant execution is routinely available, since the Hadamard advantage may erode there; and a broader sweep across other bit-generating circuit families (cluster-state, high-dimensional entangled QRNGs) under a common cost--quality metric.
+Worthwhile extensions include: running the Hadamard design on all 156 qubits without calibration filtering, to test whether extraction compensates for the weaker qubits; replication on non-IBM superconducting hardware (IQM Emerald, Rigetti Ankaa) and on ion-trap/photonic platforms, to test generality; repeating the comparison once fault-tolerant execution is routinely available, since the Hadamard advantage may erode there; and a broader sweep across other bit-generating circuit families (cluster-state, high-dimensional entangled QRNGs) under a common cost--quality metric.
 
 \section{Conclusion}
 
 We asked whether the error detection built into a Bell-pair QRNG produces statistically better bits than a raw, depth-1 Hadamard QRNG on current superconducting hardware, and whether any quality advantage justifies the design's cost premium. Across two IBM Heron processors and roughly~$4\times 10^7$ raw bits, the answer is unambiguously negative on both counts.
 
-The Hadamard baseline delivered an order-of-magnitude lower raw bias (0.0018 and 0.0025 vs.\ 0.0175 and 0.0162), higher raw min-entropy (0.9949 and 0.9927 vs.\ 0.9504 and 0.9539), higher raw NIST SP 800-22 pass rates (0.62 and 0.68 vs.\ 0.45 and 0.48), and approximately~2.8$\times$ lower cost per usable megabit. Both raw and whitened streams passed the strict  next-bit and Markov-dependency tests, so neither design contains detectable short-range structure  the difference is entirely a difference in bias, and bias is the axis on which the Bell-pair design loses.
+The Hadamard baseline had lower raw bias, both pooled (0.0018 and 0.0025 vs.\ 0.0175 and 0.0162) and per physical source (0.0065 and 0.0093 vs.\ 0.0175 and 0.0163), and higher min-entropy, both plug-in per source (0.9815 and 0.9741 vs.\ 0.9505 and 0.9539) and in the SP 800-90B non-IID estimate (0.919 and 0.916 vs.\ 0.844 and 0.868). Pooled values alone would overstate the difference in bias, because biases of individual Hadamard qubits cancel. Discarding forbidden outcomes changed the pooled bias of the Bell-pair streams by at most~0.0025 and did not remove it. After Toeplitz extraction we found no consistent statistical difference between the designs, while the Bell-pair design needed 3.2$\times$ and 2.8$\times$ more QPU time per extracted bit.
 
-The preliminary study's earlier finding about forbidden-state policy is preserved as an internal claim about Bell-pair QRNGs but does not rescue the design at the cost--quality frontier: even a favourable policy would leave the Bell-pair bias an order of magnitude above the Hadamard baseline while retaining the~2.8$\times$ cost premium. On current IBM Heron hardware, the added circuit complexity of Bell-pair QRNGs is therefore not justified, and the simple Hadamard design is objectively the better choice. Whether that ordering survives into the fault-tolerant regime is the next question worth asking.
+On these two IBM Heron processors, the added circuit complexity of the Bell-pair QRNG is therefore not justified by its error detection, and the simple Hadamard design is the better choice. Whether this holds on other architectures, and which physical mechanism biases the pairs towards~0, are the next questions worth asking.
+
+\section*{Author Contributions (CRediT)}
+
+\textbf{Peter Ja\v{s}:} Conceptualization, Methodology, Software, Investigation, Formal analysis, Data curation, Visualization, Writing -- original draft.
+\textbf{Miroslav Murin:} Supervision (advisor).
+\textbf{Ondrej Kainz:} Supervision (advisor).
 
 \section*{Acknowledgment}
 
-The author thanks IBM Quantum for access to the Fez and Marrakesh processors through the Open Plan, and the Department of Computers and Informatics of the Technical University of Ko\v{s}ice for computational support.
+The authors thank IBM Quantum for access to the Fez and Marrakesh processors through the Open Plan, and the Department of Computers and Informatics of the Technical University of Ko\v{s}ice for computational support.
 
 \begin{thebibliography}{00}
 \bibitem{nielsen2010} M.~A. Nielsen and I.~L. Chuang, \emph{Quantum Computation and Quantum Information}, 10th ed. Cambridge University Press, 2010.
@@ -551,13 +647,21 @@ The author thanks IBM Quantum for access to the Fez and Marrakesh processors thr
 \bibitem{shalm2015} L.~K. Shalm et al., ``Strong loophole-free test of local realism,'' \emph{Phys.\ Rev.\ Lett.}, vol.~115, no.~25, p.~250402, 2015.
 \bibitem{barak2003extractors} B.~Barak, R.~Shaltiel, and E.~Tromer, ``True random number generators secure in a changing environment,'' in \emph{Cryptographic Hardware and Embedded Systems -- CHES 2003}, LNCS 2779, Springer, 2003, pp.~166--180.
 \bibitem{qiskitruntime} IBM Quantum, ``Qiskit Runtime primitives,'' \url{https://quantum.cloud.ibm.com/docs/guides/qiskit-runtime-primitives}, accessed 2026.
-\bibitem{ibmheron} IBM Quantum, ``The Heron processor family,'' IBM Research Blog, 2024.
-\bibitem{jaspreliminary} P.~Ja\v{s}, ``Bell pair QRNG: design, implementation, and the effect of forbidden state inclusion on bit-stream bias,'' Technical University of Ko\v{s}ice, 2026.
 \bibitem{marsaglia1995} G.~Marsaglia, ``The Marsaglia random number CDROM including the Diehard battery of tests of randomness,'' 1995.
 \bibitem{lecuyer2007} P.~L'Ecuyer and R.~Simard, ``TestU01: A C library for empirical testing of random number generators,'' \emph{ACM Trans. Math. Softw.}, vol.~33, no.~4, art.~22, 2007.
 \bibitem{acin2016certified} A.~Ac\'in and L.~Masanes, ``Certified randomness in quantum physics,'' \emph{Nature}, vol.~540, no.~7632, pp.~213--219, 2016.
 \bibitem{pironio2010random} S.~Pironio et al., ``Random numbers certified by Bell's theorem,'' \emph{Nature}, vol.~464, no.~7291, pp.~1021--1024, 2010.
 \bibitem{krantz2019quantum} P.~Krantz et al., ``A quantum engineer's guide to superconducting qubits,'' \emph{Appl.\ Phys.\ Rev.}, vol.~6, no.~2, p.~021318, 2019.
+\bibitem{nist80090b} M.~S. Turan et al., ``Recommendation for the entropy sources used for random bit generation,'' NIST Special Publication 800-90B, 2018.
+\bibitem{ma2013} X.~Ma, F.~Xu, H.~Xu, X.~Tan, B.~Qi, and H.-K. Lo, ``Postprocessing for quantum random-number generators: Entropy evaluation and randomness extraction,'' \emph{Phys.\ Rev.~A}, vol.~87, p.~062327, 2013.
+\bibitem{tamura2021} K.~Tamura and Y.~Shikano, ``Quantum random numbers generated by a cloud superconducting quantum computer,'' in \emph{International Symposium on Mathematics, Quantum Theory, and Cryptography}, Mathematics for Industry, vol.~33, Springer, 2021, pp.~17--37.
+\bibitem{shikano2020} Y.~Shikano, K.~Tamura, and R.~Raymond, ``Detecting temporal correlation via quantum random number generation,'' \emph{EPTCS}, vol.~315, pp.~18--25, 2020.
+\bibitem{root2024} O.~Root and M.~Becker, ``Does true randomness exist? Efficacy testing IBM quantum computers via statistical randomness,'' arXiv:2401.12250, 2024.
+\bibitem{salehi2022} R.~Salehi, M.~Razaghi, and B.~Fotouhi, ``Hybrid Hadamard and controlled-Hadamard based quantum random number generators in IBM QX,'' \emph{Phys.\ Scr.}, vol.~97, no.~6, p.~065101, 2022.
+\bibitem{marah2024} L.~Mar'ah, R.~Mulyawan, and A.~B. Suksmono, ``Quantum random number generation for secure communications using hybrid Hadamard controlled-NOT gates with XOR bitmask,'' in \emph{Proc.\ IEEE Int.\ Conf.\ Advanced Telecommunication and Networking Technologies (ATNT)}, 2024, pp.~1--4.
+\bibitem{gnatowski2025} A.~Gnatowski, J.~Rudy, T.~Ni\.zy\'nski, and K.~\'Swi\k{e}cicki, ``True random number generators on IQM Spark,'' arXiv:2512.09862, 2025.
+\bibitem{li2021} Y.~Li, Y.~Fei, W.~Wang, X.~Meng, H.~Wang, Q.~Duan, and Z.~Ma, ``Quantum random number generator using a cloud superconducting quantum computer based on source-independent protocol,'' \emph{Sci.\ Rep.}, vol.~11, p.~23873, 2021.
+\bibitem{nath2025} P.~P. Nath, A.~Sinha, and U.~Sinha, ``Certified random number generation using quantum computers,'' \emph{Front.\ Quantum Sci.\ Technol.}, vol.~4, p.~1661544, 2025.
 \end{thebibliography}
 
 \end{document}
