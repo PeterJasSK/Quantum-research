@@ -11,6 +11,7 @@ Code, raw data and paper. July 2026 data: `qrng_output/FEZ`, `qrng_output/MARRAK
 | `repeat_analysis.py` | analysis of a repeat round, next to the July values |
 | `refactor2_analysis.py` | recalculations of the second review round: NIST parameters, same qubits, cost, depth |
 | `followup_run.py` | one-job measurement that separates readout, parallel measurement and entangling step |
+| `readout_pair_bias.py` | \|p1 - 0.5\| of Bell vs Hadamard in the same pair, measured and corrected for readout (Sec. 5.8) |
 | `topology_figure.py` | map of the qubits and pairs used, `paper/fig_topology.pdf` |
 | `REFACTOR_2.md` | points of the second review round and their status |
 | `paper/bell_hadamard_qrng_iop.tex` | current paper (IOP template); `conference_101719.tex` is the older IEEE version |
