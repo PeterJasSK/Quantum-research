@@ -1,3 +1,4 @@
 qrng_output/repeat/dry_*/
+qrng_output/followup/dry_*/
 qrng_output/**/*.bits
 dist/

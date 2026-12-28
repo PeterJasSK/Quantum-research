@@ -162,8 +162,8 @@ def run_stream(key):
     res.update({"shots": run["shots"], "quantum_seconds": qs, "h_90b": H_90B[key],
                 "toeplitz_n": BLOCK_N, "toeplitz_m": m, "raw_bits": int(len(stream)),
                 "extracted_bits": int(len(ext)),
-                "shots_per_extracted_mbit": run["shots"] / (len(stream) * m / BLOCK_N) * 1e6,
-                "qpu_s_per_extracted_mbit": qs / (len(stream) * m / BLOCK_N) * 1e6,
+                "shots_per_extracted_mbit": run["shots"] / len(ext) * 1e6,
+                "qpu_s_per_extracted_mbit": qs / len(ext) * 1e6,
                 "raw": tests(stream), "extracted": tests(ext)})
     with open(os.path.join(OUT, key + ".json"), "w") as f:
         json.dump(res, f, indent=1)

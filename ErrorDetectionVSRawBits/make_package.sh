@@ -9,5 +9,5 @@ mkdir -p dist
 rm -f "dist/$name.zip"
 cd ..
 zip -qr "ErrorDetectionVSRawBits/dist/$name.zip" ErrorDetectionVSRawBits \
-    -x '*/__pycache__/*' '*/dist/*' '*/repeat/dry_*' '*.bits' '*.tmp'
+    -x '*/__pycache__/*' '*/dist/*' '*/repeat/dry_*' '*/followup/dry_*' '*.bits' '*.tmp'
 echo "ErrorDetectionVSRawBits/dist/$name.zip"

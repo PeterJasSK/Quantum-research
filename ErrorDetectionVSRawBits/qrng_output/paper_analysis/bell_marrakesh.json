@@ -185,8 +185,8 @@
  "toeplitz_m": 8556,
  "raw_bits": 9798011,
  "extracted_bits": 8376324,
- "shots_per_extracted_mbit": 27435.895336418307,
- "qpu_s_per_extracted_mbit": 8.827201108238933,
+ "shots_per_extracted_mbit": 27458.345689588896,
+ "qpu_s_per_extracted_mbit": 8.83442426534599,
  "raw": {
   "n_bits": 9798011,
   "p1": 0.48375859141207334,

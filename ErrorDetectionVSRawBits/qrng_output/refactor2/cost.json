@@ -1,0 +1,44 @@
+{
+ "noise_fez": {
+  "blocks": 1054,
+  "m": 9059,
+  "extracted_bits": 9548186,
+  "quantum_seconds": 26.0,
+  "shots_per_mbit": 8902.214514882722,
+  "qpu_s_per_mbit": 2.723030322199421,
+  "usd_per_mbit": 4.356848515519074,
+  "qpu_s_per_mbit_before": 2.723030322199421
+ },
+ "bell_fez": {
+  "blocks": 1001,
+  "m": 8308,
+  "extracted_bits": 8316308,
+  "quantum_seconds": 73.0,
+  "shots_per_mbit": 28858.96000965813,
+  "qpu_s_per_mbit": 8.77793366960435,
+  "usd_per_mbit": 14.04469387136696,
+  "qpu_s_per_mbit_before": 8.77246249244747
+ },
+ "noise_marrakesh": {
+  "blocks": 904,
+  "m": 9028,
+  "extracted_bits": 8161312,
+  "quantum_seconds": 26.0,
+  "shots_per_mbit": 9802.345505232492,
+  "qpu_s_per_mbit": 3.18576228920056,
+  "usd_per_mbit": 5.097219662720896,
+  "qpu_s_per_mbit_before": 3.18576228920056
+ },
+ "bell_marrakesh": {
+  "blocks": 979,
+  "m": 8556,
+  "extracted_bits": 8376324,
+  "quantum_seconds": 74.0,
+  "shots_per_mbit": 27458.345689588896,
+  "qpu_s_per_mbit": 8.83442426534599,
+  "usd_per_mbit": 14.135078824553588,
+  "qpu_s_per_mbit_before": 8.827201108238933
+ },
+ "ratio_fez": 3.223590129732495,
+ "ratio_marrakesh": 2.7730958757638238
+}

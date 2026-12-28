@@ -1,0 +1,48 @@
+{
+ "noise_fez": {
+  "depth_with_measurement": 4,
+  "depth_gates": 3,
+  "depth_physical_gates": 1,
+  "depth_two_qubit": 0,
+  "gates": {
+   "rz": 248,
+   "sx": 124,
+   "measure": 124
+  }
+ },
+ "bell_fez": {
+  "depth_with_measurement": 8,
+  "depth_gates": 7,
+  "depth_physical_gates": 3,
+  "depth_two_qubit": 1,
+  "gates": {
+   "rz": 258,
+   "sx": 129,
+   "measure": 86,
+   "cz": 43
+  }
+ },
+ "noise_marrakesh": {
+  "depth_with_measurement": 4,
+  "depth_gates": 3,
+  "depth_physical_gates": 1,
+  "depth_two_qubit": 0,
+  "gates": {
+   "rz": 226,
+   "sx": 113,
+   "measure": 113
+  }
+ },
+ "bell_marrakesh": {
+  "depth_with_measurement": 8,
+  "depth_gates": 7,
+  "depth_physical_gates": 3,
+  "depth_two_qubit": 1,
+  "gates": {
+   "rz": 264,
+   "sx": 132,
+   "measure": 88,
+   "cz": 44
+  }
+ }
+}

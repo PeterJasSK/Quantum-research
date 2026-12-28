@@ -9,6 +9,11 @@ Code, raw data and paper. July 2026 data: `qrng_output/FEZ`, `qrng_output/MARRAK
 | `qrng_compare.py`, `nist_pure.py` | statistical tests |
 | `repeat_run.py` | repeat in reversed order, diagnostic circuits, calibration records |
 | `repeat_analysis.py` | analysis of a repeat round, next to the July values |
+| `refactor2_analysis.py` | recalculations of the second review round: NIST parameters, same qubits, cost, depth |
+| `followup_run.py` | one-job measurement that separates readout, parallel measurement and entangling step |
+| `topology_figure.py` | map of the qubits and pairs used, `paper/fig_topology.pdf` |
+| `REFACTOR_2.md` | points of the second review round and their status |
+| `paper/bell_hadamard_qrng_iop.tex` | current paper (IOP template); `conference_101719.tex` is the older IEEE version |
 | `make_package.sh` | zip of code and raw data for a co-author |
 
 ## Repeat experiment

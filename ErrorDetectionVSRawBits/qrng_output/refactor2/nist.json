@@ -1,0 +1,578 @@
+{
+ "noise_fez_raw": {
+  "BlockFrequency_M128": {
+   "passed": 103,
+   "total": 105,
+   "uniformity_p": [
+    0.047173
+   ],
+   "passed_each": [
+    103
+   ],
+   "fail": false
+  },
+  "BlockFrequency_M2000": {
+   "passed": 103,
+   "total": 105,
+   "uniformity_p": [
+    0.709558
+   ],
+   "passed_each": [
+    103
+   ],
+   "fail": false
+  },
+  "Serial_m14": {
+   "passed": 104,
+   "total": 105,
+   "uniformity_p": [
+    0.524101,
+    0.176657
+   ],
+   "passed_each": [
+    104,
+    105
+   ],
+   "fail": false
+  },
+  "Serial_m13": {
+   "passed": 105,
+   "total": 105,
+   "uniformity_p": [
+    0.807412,
+    0.904708
+   ],
+   "passed_each": [
+    105,
+    105
+   ],
+   "fail": false
+  },
+  "FFT_1e5": {
+   "passed": 104,
+   "total": 105,
+   "uniformity_p": [
+    0.230755
+   ],
+   "passed_each": [
+    104
+   ],
+   "fail": false
+  },
+  "FFT_1e6": {
+   "passed": 10,
+   "total": 10,
+   "uniformity_p": [
+    0.534146
+   ],
+   "passed_each": [
+    10
+   ],
+   "fail": false
+  }
+ },
+ "noise_fez_extracted": {
+  "BlockFrequency_M128": {
+   "passed": 92,
+   "total": 95,
+   "uniformity_p": [
+    0.750985
+   ],
+   "passed_each": [
+    92
+   ],
+   "fail": false
+  },
+  "BlockFrequency_M2000": {
+   "passed": 95,
+   "total": 95,
+   "uniformity_p": [
+    0.500934
+   ],
+   "passed_each": [
+    95
+   ],
+   "fail": false
+  },
+  "Serial_m14": {
+   "passed": 93,
+   "total": 95,
+   "uniformity_p": [
+    0.613995,
+    0.079429
+   ],
+   "passed_each": [
+    94,
+    93
+   ],
+   "fail": false
+  },
+  "Serial_m13": {
+   "passed": 95,
+   "total": 95,
+   "uniformity_p": [
+    0.152806,
+    0.195163
+   ],
+   "passed_each": [
+    95,
+    95
+   ],
+   "fail": false
+  },
+  "FFT_1e5": {
+   "passed": 94,
+   "total": 95,
+   "uniformity_p": [
+    0.728748
+   ],
+   "passed_each": [
+    94
+   ],
+   "fail": false
+  },
+  "FFT_1e6": {
+   "passed": 9,
+   "total": 9,
+   "uniformity_p": [
+    null
+   ],
+   "passed_each": [
+    9
+   ],
+   "fail": false
+  }
+ },
+ "bell_fez_raw": {
+  "BlockFrequency_M128": {
+   "passed": 35,
+   "total": 100,
+   "uniformity_p": [
+    0.0
+   ],
+   "passed_each": [
+    35
+   ],
+   "fail": true
+  },
+  "BlockFrequency_M2000": {
+   "passed": 0,
+   "total": 100,
+   "uniformity_p": [
+    0.0
+   ],
+   "passed_each": [
+    0
+   ],
+   "fail": true
+  },
+  "Serial_m14": {
+   "passed": 89,
+   "total": 100,
+   "uniformity_p": [
+    0.0,
+    0.946308
+   ],
+   "passed_each": [
+    89,
+    100
+   ],
+   "fail": true
+  },
+  "Serial_m13": {
+   "passed": 85,
+   "total": 100,
+   "uniformity_p": [
+    0.0,
+    0.419021
+   ],
+   "passed_each": [
+    85,
+    98
+   ],
+   "fail": true
+  },
+  "FFT_1e5": {
+   "passed": 98,
+   "total": 100,
+   "uniformity_p": [
+    0.153763
+   ],
+   "passed_each": [
+    98
+   ],
+   "fail": false
+  },
+  "FFT_1e6": {
+   "passed": 10,
+   "total": 10,
+   "uniformity_p": [
+    0.350485
+   ],
+   "passed_each": [
+    10
+   ],
+   "fail": false
+  }
+ },
+ "bell_fez_extracted": {
+  "BlockFrequency_M128": {
+   "passed": 83,
+   "total": 83,
+   "uniformity_p": [
+    0.320988
+   ],
+   "passed_each": [
+    83
+   ],
+   "fail": false
+  },
+  "BlockFrequency_M2000": {
+   "passed": 81,
+   "total": 83,
+   "uniformity_p": [
+    0.727346
+   ],
+   "passed_each": [
+    81
+   ],
+   "fail": false
+  },
+  "Serial_m14": {
+   "passed": 82,
+   "total": 83,
+   "uniformity_p": [
+    0.823278,
+    0.136304
+   ],
+   "passed_each": [
+    83,
+    82
+   ],
+   "fail": false
+  },
+  "Serial_m13": {
+   "passed": 81,
+   "total": 83,
+   "uniformity_p": [
+    0.472584,
+    0.448892
+   ],
+   "passed_each": [
+    81,
+    82
+   ],
+   "fail": false
+  },
+  "FFT_1e5": {
+   "passed": 81,
+   "total": 83,
+   "uniformity_p": [
+    0.448892
+   ],
+   "passed_each": [
+    81
+   ],
+   "fail": false
+  },
+  "FFT_1e6": {
+   "passed": 7,
+   "total": 8,
+   "uniformity_p": [
+    null
+   ],
+   "passed_each": [
+    7
+   ],
+   "fail": true
+  }
+ },
+ "noise_marrakesh_raw": {
+  "BlockFrequency_M128": {
+   "passed": 90,
+   "total": 90,
+   "uniformity_p": [
+    0.387648
+   ],
+   "passed_each": [
+    90
+   ],
+   "fail": false
+  },
+  "BlockFrequency_M2000": {
+   "passed": 88,
+   "total": 90,
+   "uniformity_p": [
+    0.015359
+   ],
+   "passed_each": [
+    88
+   ],
+   "fail": false
+  },
+  "Serial_m14": {
+   "passed": 90,
+   "total": 90,
+   "uniformity_p": [
+    0.387648,
+    0.534146
+   ],
+   "passed_each": [
+    90,
+    90
+   ],
+   "fail": false
+  },
+  "Serial_m13": {
+   "passed": 88,
+   "total": 90,
+   "uniformity_p": [
+    0.694743,
+    0.447593
+   ],
+   "passed_each": [
+    88,
+    90
+   ],
+   "fail": false
+  },
+  "FFT_1e5": {
+   "passed": 89,
+   "total": 90,
+   "uniformity_p": [
+    0.387648
+   ],
+   "passed_each": [
+    89
+   ],
+   "fail": false
+  },
+  "FFT_1e6": {
+   "passed": 9,
+   "total": 9,
+   "uniformity_p": [
+    null
+   ],
+   "passed_each": [
+    9
+   ],
+   "fail": false
+  }
+ },
+ "noise_marrakesh_extracted": {
+  "BlockFrequency_M128": {
+   "passed": 81,
+   "total": 81,
+   "uniformity_p": [
+    0.727346
+   ],
+   "passed_each": [
+    81
+   ],
+   "fail": false
+  },
+  "BlockFrequency_M2000": {
+   "passed": 80,
+   "total": 81,
+   "uniformity_p": [
+    0.284375
+   ],
+   "passed_each": [
+    80
+   ],
+   "fail": false
+  },
+  "Serial_m14": {
+   "passed": 81,
+   "total": 81,
+   "uniformity_p": [
+    0.650132,
+    0.989333
+   ],
+   "passed_each": [
+    81,
+    81
+   ],
+   "fail": false
+  },
+  "Serial_m13": {
+   "passed": 80,
+   "total": 81,
+   "uniformity_p": [
+    0.472584,
+    0.885045
+   ],
+   "passed_each": [
+    80,
+    80
+   ],
+   "fail": false
+  },
+  "FFT_1e5": {
+   "passed": 80,
+   "total": 81,
+   "uniformity_p": [
+    0.168344
+   ],
+   "passed_each": [
+    80
+   ],
+   "fail": false
+  },
+  "FFT_1e6": {
+   "passed": 7,
+   "total": 8,
+   "uniformity_p": [
+    null
+   ],
+   "passed_each": [
+    7
+   ],
+   "fail": true
+  }
+ },
+ "bell_marrakesh_raw": {
+  "BlockFrequency_M128": {
+   "passed": 46,
+   "total": 97,
+   "uniformity_p": [
+    0.0
+   ],
+   "passed_each": [
+    46
+   ],
+   "fail": true
+  },
+  "BlockFrequency_M2000": {
+   "passed": 0,
+   "total": 97,
+   "uniformity_p": [
+    0.0
+   ],
+   "passed_each": [
+    0
+   ],
+   "fail": true
+  },
+  "Serial_m14": {
+   "passed": 89,
+   "total": 97,
+   "uniformity_p": [
+    0.0,
+    0.568055
+   ],
+   "passed_each": [
+    89,
+    97
+   ],
+   "fail": true
+  },
+  "Serial_m13": {
+   "passed": 82,
+   "total": 97,
+   "uniformity_p": [
+    0.0,
+    0.683283
+   ],
+   "passed_each": [
+    82,
+    97
+   ],
+   "fail": true
+  },
+  "FFT_1e5": {
+   "passed": 95,
+   "total": 97,
+   "uniformity_p": [
+    0.056148
+   ],
+   "passed_each": [
+    95
+   ],
+   "fail": false
+  },
+  "FFT_1e6": {
+   "passed": 9,
+   "total": 9,
+   "uniformity_p": [
+    null
+   ],
+   "passed_each": [
+    9
+   ],
+   "fail": false
+  }
+ },
+ "bell_marrakesh_extracted": {
+  "BlockFrequency_M128": {
+   "passed": 82,
+   "total": 83,
+   "uniformity_p": [
+    0.496841
+   ],
+   "passed_each": [
+    82
+   ],
+   "fail": false
+  },
+  "BlockFrequency_M2000": {
+   "passed": 83,
+   "total": 83,
+   "uniformity_p": [
+    0.572333
+   ],
+   "passed_each": [
+    83
+   ],
+   "fail": false
+  },
+  "Serial_m14": {
+   "passed": 81,
+   "total": 83,
+   "uniformity_p": [
+    0.192984,
+    0.235285
+   ],
+   "passed_each": [
+    83,
+    81
+   ],
+   "fail": false
+  },
+  "Serial_m13": {
+   "passed": 82,
+   "total": 83,
+   "uniformity_p": [
+    0.919445,
+    0.598138
+   ],
+   "passed_each": [
+    83,
+    82
+   ],
+   "fail": false
+  },
+  "FFT_1e5": {
+   "passed": 82,
+   "total": 83,
+   "uniformity_p": [
+    0.094427
+   ],
+   "passed_each": [
+    82
+   ],
+   "fail": false
+  },
+  "FFT_1e6": {
+   "passed": 8,
+   "total": 8,
+   "uniformity_p": [
+    null
+   ],
+   "passed_each": [
+    8
+   ],
+   "fail": false
+  }
+ }
+}
